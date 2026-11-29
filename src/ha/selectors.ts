@@ -210,8 +210,11 @@ export function lowBatteries(ents: HassEntities, limit = 20) {
 }
 
 /** Alla med en person-entitet är borta (och det finns minst en). */
+/** En person vars position HA inte vet (ingen telefon kopplad) räknas inte som borta. */
+const located = (e: HassEntity) => !['unknown', 'unavailable'].includes(e.state)
+
 export function everyoneAway(ents: HassEntities) {
-  const p = persons(ents)
+  const p = persons(ents).filter(located)
   return p.length > 0 && p.every((e) => e.state !== 'home')
 }
 
