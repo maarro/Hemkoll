@@ -6,9 +6,9 @@ import {
   subscribeEntities,
   type Connection,
 } from 'home-assistant-js-websocket'
-import type { Area, CalEvent, Hass, Usage, HassEntities, LogEvent, PricePoint, Settings, Status } from './types'
+import type { Area, CalEvent, ChatMessage, Hass, Usage, HassEntities, LogEvent, PricePoint, Settings, Status } from './types'
 import { kindFromDevice, setKindHints, type MediaKind } from './selectors'
-import { initialMockEntities, mockAreaOf, mockAreas, mockDailyCost, mockDeviceOf, mockEnergy, mockEvents, mockHourly, mockUsage, mockLogbook, mockPowerHistory, mockPrices, mockService, tick } from './mock'
+import { initialMockEntities, mockAreaOf, mockAreas, mockDailyCost, mockDeviceOf, mockEnergy, mockChat, mockEvents, mockHourly, mockUsage, mockLogbook, mockPowerHistory, mockPrices, mockService, tick } from './mock'
 
 const Ctx = createContext<Hass | null>(null)
 
@@ -27,6 +27,8 @@ export function HassProvider({ settings, children }: { settings: Settings; child
   const [areaOf, setAreaOf] = useState<Record<string, string>>({})
   const [deviceOf, setDeviceOf] = useState<Record<string, string>>({})
   const [noise, setNoise] = useState<Set<string>>(new Set())
+  const [userName, setUserName] = useState('')
+  const demoChat = useRef<ChatMessage[]>(mockChat())
 
   useEffect(() => {
     let cancelled = false
@@ -39,6 +41,7 @@ export function HassProvider({ settings, children }: { settings: Settings; child
       setAreas(mockAreas)
       setAreaOf(mockAreaOf)
       setNoise(new Set())
+      setUserName('Marcus')
       timer = setInterval(() => setEntities((e) => tick(e)), 3000)
       return () => clearInterval(timer)
     }
@@ -56,6 +59,9 @@ export function HassProvider({ settings, children }: { settings: Settings; child
         if (cancelled) return c.close()
         conn.current = c
         unsub = subscribeEntities(c, (ents) => setEntities(ents))
+        c.sendMessagePromise<{ name: string }>({ type: 'auth/current_user' })
+          .then((u) => !cancelled && setUserName(u.name))
+          .catch(() => undefined)
         loadRegistries(c)
           .then((r) => {
             if (cancelled) return
@@ -158,6 +164,49 @@ export function HassProvider({ settings, children }: { settings: Settings; child
         .filter(([, v]) => Number.isFinite(v))
     },
     [settings.demo],
+  )
+
+  // Familjechatten ligger i en att-göra-lista i HA, t.ex. "Hemkoll chatt".
+  const chatEntity = settings.demo
+    ? 'todo.hemkoll_chatt'
+    : Object.values(entities).find(
+        (e) => e.entity_id.startsWith('todo.') && /chatt|chat/i.test(`${e.entity_id} ${e.attributes.friendly_name ?? ''}`),
+      )?.entity_id
+
+  const getChat = useCallback(async (): Promise<ChatMessage[]> => {
+    if (settings.demo) return [...demoChat.current]
+    if (!conn.current || !chatEntity) return []
+    const res = (await haCallService(conn.current, 'todo', 'get_items', {}, { entity_id: chatEntity }, true)) as {
+      response?: Record<string, { items?: { uid: string; summary: string; description?: string | null }[] }>
+    }
+    const items = res?.response?.[chatEntity]?.items ?? []
+    return items.map((i) => {
+      let meta: { from?: string; t?: string } = {}
+      try {
+        meta = i.description ? JSON.parse(i.description) : {}
+      } catch {
+        meta = {}
+      }
+      return { uid: i.uid, text: i.summary, from: meta.from ?? 'Hemmet', t: meta.t ? Date.parse(meta.t) : undefined }
+    })
+  }, [settings.demo, chatEntity])
+
+  const sendChat = useCallback(
+    async (text: string) => {
+      const msg = { from: userName || 'Någon', t: new Date().toISOString() }
+      if (settings.demo) {
+        demoChat.current = [...demoChat.current, { uid: String(Date.now()), text, from: msg.from, t: Date.now() }]
+        setEntities((e) => ({ ...e, 'todo.hemkoll_chatt': { ...e['todo.hemkoll_chatt'], state: String(demoChat.current.length), last_updated: new Date().toISOString() } }))
+        return
+      }
+      if (!conn.current || !chatEntity) throw new Error('Ingen chatt')
+      await haCallService(conn.current, 'todo', 'add_item', { item: text, description: JSON.stringify(msg) }, { entity_id: chatEntity })
+      // Håll listan kort: ta bort de äldsta när den passerar 300 meddelanden
+      const all = await getChat()
+      if (all.length > 300)
+        await haCallService(conn.current, 'todo', 'remove_item', { item: all.slice(0, all.length - 250).map((m) => m.uid) }, { entity_id: chatEntity })
+    },
+    [settings.demo, chatEntity, userName, getChat],
   )
 
   /** Kalenderhändelser, sorterade på starttid. */
@@ -310,6 +359,10 @@ export function HassProvider({ settings, children }: { settings: Settings; child
         getHourly,
         getUsage,
         areas,
+        userName,
+        chatEntity,
+        getChat,
+        sendChat,
         areaOf,
         deviceOf: settings.demo ? mockDeviceOf : deviceOf,
         getEnergy,

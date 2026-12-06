@@ -36,7 +36,21 @@ export interface Usage {
   cost?: number
 }
 
+export interface ChatMessage {
+  uid: string
+  text: string
+  from: string
+  /** Tidpunkt i ms, saknas om meddelandet lagts in utanför Hemkoll */
+  t?: number
+}
+
 export interface Hass {
+  /** Namnet på den som är inloggad (HA-användaren som äger token). */
+  userName: string
+  /** Familjechatten: en att-göra-lista i HA vars namn innehåller "chatt". */
+  chatEntity?: string
+  getChat: () => Promise<ChatMessage[]>
+  sendChat: (text: string) => Promise<void>
   /** Kalenderhändelser via calendar.get_events. */
   getEvents: (calendarIds: string[], start: Date, end: Date) => Promise<CalEvent[]>
   /** Förbrukning per timme (kWh) från Tibbers statistik, äldst först. */

@@ -1,6 +1,6 @@
 // Demoläge: låtsas-Home Assistant med dina prylar, så att appen går att
 // utveckla och visa innan hårdvaran är på plats.
-import type { Area, CalEvent, Usage, HassEntities, HassEntity, LogEvent, PricePoint } from './types'
+import type { Area, CalEvent, ChatMessage, Usage, HassEntities, HassEntity, LogEvent, PricePoint } from './types'
 
 const now = () => new Date().toISOString()
 
@@ -118,6 +118,8 @@ export function initialMockEntities(): HassEntities {
     ent('calendar.familjen', 'off', { friendly_name: 'Familjen' }),
     ent('sensor.sophamtning', new Date(Date.now() + 86400_000).toISOString().slice(0, 10), { device_class: 'date', friendly_name: 'Sophämtning' }),
     ent('update.home_assistant_core_update', 'on', { friendly_name: 'Home Assistant Core', title: 'Home Assistant', latest_version: '2026.12.0' }),
+
+    ent('todo.hemkoll_chatt', '6', { friendly_name: 'Hemkoll chatt' }),
 
     // Nätverk och batterier
     ent('sensor.google_wifi_status', 'Online', { friendly_name: 'Google Wifi status' }),
@@ -281,6 +283,19 @@ export function mockEnergy(ids: string[], start: Date, period: '5minute' | 'hour
     out[id] = rows
   }
   return out
+}
+
+/** Familjechatten i demot. */
+export function mockChat(): ChatMessage[] {
+  const ago = (min: number) => Date.now() - min * 60_000
+  return [
+    { uid: '1', from: 'Anna', text: 'Kan någon hämta på innebandyn ikväll?', t: ago(26 * 60) },
+    { uid: '2', from: 'Marcus', text: 'Jag tar det, slutar 17', t: ago(25 * 60) },
+    { uid: '3', from: 'Hemkoll', text: 'Tvätten är klar 🧺', t: ago(180) },
+    { uid: '4', from: 'Anna', text: 'Middag kl 18 idag, tacos 🌮', t: ago(95) },
+    { uid: '5', from: 'Elsa', text: 'Yes!! 🙌', t: ago(90) },
+    { uid: '6', from: 'Anna', text: 'Vi behöver mjölk och bröd om någon åker förbi affären', t: ago(12) },
+  ]
 }
 
 export function mockPrices(): PricePoint[] {
