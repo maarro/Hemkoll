@@ -1,0 +1,27 @@
+# Automation: Påminnelse innan träning
+# En timme innan varje händelse i lagkalendern (Remote Calendar) får alla en notis.
+# ÄNDRA: calendar.sportadmin till lagkalenderns namn. Flera lag = en trigger per lag.
+# Test: öppna automationen, ⋮ → Kör åtgärder. Då kommer en testnotis direkt.
+alias: Påminnelse innan träning
+mode: queued
+triggers:
+  - trigger: calendar
+    event: start
+    offset: "-01:00:00"
+    entity_id: calendar.sportadmin
+conditions:
+  # Hoppa över heldagshändelser
+  - condition: template
+    value_template: "{{ 'T' in trigger.calendar_event.start }}"
+actions:
+  - variables:
+      har: "{{ 'calendar_event' in trigger }}"
+      namn: "{{ trigger.calendar_event.summary if har else 'Testträning' }}"
+      tid: >
+        {{ (as_datetime(trigger.calendar_event.start) | as_local).strftime('%H:%M')
+           if har else (now() + timedelta(hours=1)).strftime('%H:%M') }}
+      plats: "{{ trigger.calendar_event.location if har and trigger.calendar_event.location else '' }}"
+  - action: script.hemkoll_notis_till_alla
+    data:
+      titel: "⏰ {{ namn }} kl {{ tid }}"
+      meddelande: "Om en timme{{ ', ' ~ plats if plats else '' }}."

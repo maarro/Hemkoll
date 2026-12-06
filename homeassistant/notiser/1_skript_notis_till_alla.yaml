@@ -1,0 +1,25 @@
+# Skript: Hemkoll notis till alla
+# Inställningar → Automatiseringar och scener → Skript → Skapa skript → ⋮ → Redigera i YAML
+# ÄNDRA: en åtgärd per telefon (namnen hittar du under Verktyg → Åtgärder, sök "mobile_app")
+alias: Hemkoll notis till alla
+description: Skickar en pushnotis till familjens telefoner
+mode: queued
+fields:
+  titel:
+    description: Rubrik
+    example: Påminnelse
+  meddelande:
+    description: Text
+    example: Innebandy om en timme
+sequence:
+  - action: notify.mobile_app_marcus_iphone
+    continue_on_error: true
+    data:
+      title: "{{ titel }}"
+      message: "{{ meddelande }}"
+  # Kopiera blocket ovan för varje telefon, till exempel:
+  # - action: notify.mobile_app_annas_iphone
+  #   continue_on_error: true
+  #   data:
+  #     title: "{{ titel }}"
+  #     message: "{{ meddelande }}"

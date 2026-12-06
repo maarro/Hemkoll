@@ -1,0 +1,24 @@
+# Automation: Hemkoll chatt – notis
+# Skickar en notis till alla när någon skriver i familjechatten.
+alias: Hemkoll chatt – notis
+mode: queued
+triggers:
+  - trigger: state
+    entity_id: todo.hemkoll_chatt
+conditions:
+  - condition: template
+    value_template: >
+      {{ trigger.from_state is not none and
+         trigger.to_state.state | int(0) > trigger.from_state.state | int(0) }}
+actions:
+  - action: todo.get_items
+    target:
+      entity_id: todo.hemkoll_chatt
+    response_variable: chat
+  - variables:
+      senaste: "{{ chat['todo.hemkoll_chatt']['items'][-1] }}"
+      fran: "{{ (senaste.description | from_json).from if senaste.description else 'Hemmet' }}"
+  - action: script.hemkoll_notis_till_alla
+    data:
+      titel: "💬 {{ fran }}"
+      meddelande: "{{ senaste.summary }}"
