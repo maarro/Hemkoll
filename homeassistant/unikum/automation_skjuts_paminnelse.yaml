@@ -1,0 +1,39 @@
+# Automation: Påminnelse till den som skjutsar
+# 45 minuter innan en träning eller match får den som valts i Hemkoll ("Vem skjutsar?") en notis.
+# ÄNDRA: calendar.sportadmin och telefonerna i "telefoner".
+alias: Påminnelse till den som skjutsar
+mode: queued
+triggers:
+  - trigger: calendar
+    event: start
+    offset: "-00:45:00"
+    entity_id: calendar.sportadmin
+actions:
+  - action: todo.get_items
+    target:
+      entity_id: todo.hemkoll_skjuts
+    response_variable: lista
+  - variables:
+      ev: "{{ trigger.calendar_event }}"
+      nyckel: "{{ ev.calendar | default('calendar.sportadmin') }}|{{ ev.start }}|{{ ev.summary }}"
+      rader: "{{ lista['todo.hemkoll_skjuts']['items'] | default([]) }}"
+      vem: >
+        {% set ns = namespace(v='') %}
+        {% for r in rader %}{% if r.summary.split('|')[2] == ev.summary and as_datetime(r.summary.split('|')[1]) == as_datetime(ev.start) %}{% set ns.v = r.description %}{% endif %}{% endfor %}
+        {{ ns.v }}
+      telefoner:
+        Marcus: notify.mobile_app_marcus_iphone
+        Sara: notify.mobile_app_saras_iphone
+  - if:
+      - condition: template
+        value_template: "{{ vem in telefoner }}"
+    then:
+      - action: "{{ telefoner[vem] }}"
+        data:
+          title: "🚗 Du skjutsar om 45 min"
+          message: "{{ ev.summary }} kl {{ as_timestamp(ev.start) | timestamp_custom('%H:%M') }}{{ ', ' ~ ev.location if ev.location else '' }}"
+    else:
+      - action: script.hemkoll_notis_till_alla
+        data:
+          titel: "🚗 Ingen skjutsar än"
+          meddelande: "{{ ev.summary }} kl {{ as_timestamp(ev.start) | timestamp_custom('%H:%M') }}. Välj i Hemkoll."

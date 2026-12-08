@@ -1,0 +1,88 @@
+# Automation: Unikum till kalender och skola
+# Läser nya mejl från Unikum (IMAP-integrationen), låter AI plocka ut datum och uppgifter
+# och lägger in dem i familjekalendern och i att-göra-listan Skola. Hemkoll visar båda.
+# ÄNDRA: calendar.familjen och todo.skola om dina heter något annat.
+alias: Unikum till kalender och skola
+mode: queued
+triggers:
+  - trigger: event
+    event_type: imap_content
+conditions:
+  - condition: template
+    value_template: >
+      {{ trigger.event.data.initial and
+         'unikum' in ((trigger.event.data.sender ~ ' ' ~ trigger.event.data.subject) | lower) }}
+actions:
+  - action: imap.fetch
+    data:
+      entry: "{{ trigger.event.data.entry_id }}"
+      uid: "{{ trigger.event.data.uid }}"
+    response_variable: mail
+  - action: ai_task.generate_data
+    data:
+      task_name: Unikum
+      instructions: >
+        Du läser ett mejl från skolplattformen Unikum till en familj i Sverige.
+        Idag är {{ now().strftime('%Y-%m-%d') }} (vecka {{ now().isocalendar()[1] }}).
+        Plocka ut allt familjen behöver göra eller komma ihåg.
+        "handelser" är sådant som sker vid en viss dag eller tid: utflykt, föräldramöte, lucia, studiedag, prov.
+        "uppgifter" är sådant som ska tas med eller göras: gympapåse, läxa, lapp att lämna, kläder.
+        Räkna ut riktiga datum från veckodagar och veckonummer. Hoppa över sådant som redan har passerat.
+        Svara ENDAST med JSON, utan förklaring, exakt i formatet:
+        {"handelser":[{"titel":"","datum":"YYYY-MM-DD","start":"HH:MM eller tom","slut":"HH:MM eller tom","plats":""}],
+         "uppgifter":[{"titel":"","datum":"YYYY-MM-DD","detalj":""}]}
+        Använd tomma listor om det inte finns något.
+        Ämne: {{ trigger.event.data.subject }}
+        Text: {{ (mail.text | default(trigger.event.data.text))[:6000] }}
+    response_variable: svar
+  - variables:
+      data: "{{ svar.data | regex_replace('```(json)?', '') | trim | from_json }}"
+      handelser: "{{ data.handelser | default([]) }}"
+      uppgifter: "{{ data.uppgifter | default([]) }}"
+  - repeat:
+      for_each: "{{ handelser }}"
+      sequence:
+        - if:
+            - condition: template
+              value_template: "{{ repeat.item.start | default('') | length > 0 }}"
+          then:
+            - action: calendar.create_event
+              target:
+                entity_id: calendar.familjen
+              data:
+                summary: "{{ repeat.item.titel }}"
+                start_date_time: "{{ repeat.item.datum }} {{ repeat.item.start }}"
+                end_date_time: >
+                  {{ repeat.item.datum }} {{ repeat.item.slut if repeat.item.slut | default('') | length > 0
+                     else (as_datetime(repeat.item.datum ~ ' ' ~ repeat.item.start) + timedelta(hours=1)).strftime('%H:%M') }}
+                location: "{{ repeat.item.plats | default('') }}"
+                description: "Från Unikum: {{ trigger.event.data.subject }}"
+          else:
+            - action: calendar.create_event
+              target:
+                entity_id: calendar.familjen
+              data:
+                summary: "{{ repeat.item.titel }}"
+                start_date: "{{ repeat.item.datum }}"
+                end_date: "{{ (as_datetime(repeat.item.datum) + timedelta(days=1)).strftime('%Y-%m-%d') }}"
+                description: "Från Unikum: {{ trigger.event.data.subject }}"
+  - repeat:
+      for_each: "{{ uppgifter }}"
+      sequence:
+        - action: todo.add_item
+          target:
+            entity_id: todo.skola
+          data:
+            item: "{{ repeat.item.titel }}"
+            due_date: "{{ repeat.item.datum }}"
+            description: "{{ repeat.item.detalj | default('') }} (Unikum)"
+  - if:
+      - condition: template
+        value_template: "{{ (handelser | count) + (uppgifter | count) > 0 }}"
+    then:
+      - action: script.hemkoll_notis_till_alla
+        data:
+          titel: "📚 Unikum"
+          meddelande: >
+            {{ (handelser + uppgifter) | map(attribute='titel') | join(', ') }}
+            ({{ handelser | count }} i kalendern, {{ uppgifter | count }} att göra)
