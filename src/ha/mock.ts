@@ -1,6 +1,6 @@
 // Demoläge: låtsas-Home Assistant med dina prylar, så att appen går att
 // utveckla och visa innan hårdvaran är på plats.
-import type { Area, CalEvent, ChatMessage, Usage, HassEntities, HassEntity, LogEvent, PricePoint } from './types'
+import type { Area, CalEvent, ChatMessage, ForecastHour, TodoItem, Usage, HassEntities, HassEntity, LogEvent, PricePoint } from './types'
 
 const now = () => new Date().toISOString()
 
@@ -115,7 +115,11 @@ export function initialMockEntities(): HassEntities {
     ent('alarm_control_panel.hemlarm', 'disarmed', { friendly_name: 'Hemlarm', code_format: 'number', code_arm_required: false }),
 
     // Kalender, sopor och uppdateringar
-    ent('calendar.familjen', 'off', { friendly_name: 'Familjen' }),
+    ent('calendar.familjen', 'off', { friendly_name: 'Familjen', supported_features: 7 }),
+    ent('calendar.sportadmin', 'off', { friendly_name: 'Innebandy F12' }),
+    ent('todo.skola', '3', { friendly_name: 'Skola' }),
+    ent('todo.hemkoll_skjuts', '0', { friendly_name: 'Hemkoll skjuts' }),
+    ent('person.sara', 'home', { friendly_name: 'Sara' }),
     ent('sensor.sophamtning', new Date(Date.now() + 86400_000).toISOString().slice(0, 10), { device_class: 'date', friendly_name: 'Sophämtning' }),
     ent('update.home_assistant_core_update', 'on', { friendly_name: 'Home Assistant Core', title: 'Home Assistant', latest_version: '2026.12.0' }),
 
@@ -183,12 +187,56 @@ export function mockEvents(): CalEvent[] {
     d.setHours(h, m, 0, 0)
     return d.toISOString()
   }
-  const now = Date.now()
+  const ev = (calendar: string, summary: string, day: number, h: number, m: number, mins: number, location?: string): CalEvent => {
+    const start = at(day, h, m)
+    return { calendar, summary, start, end: new Date(new Date(start).getTime() + mins * 60_000).toISOString(), allDay: false, location, uid: `${calendar}-${day}-${h}-${summary}` }
+  }
+  const dayStr = (d: number) => {
+    const x = new Date()
+    x.setDate(x.getDate() + d)
+    return `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, '0')}-${String(x.getDate()).padStart(2, '0')}`
+  }
   return [
-    { calendar: 'calendar.familjen', summary: 'Innebandyträning', start: at(0, 18, 0), allDay: false },
-    { calendar: 'calendar.familjen', summary: 'Föräldramöte', start: at(0, 20, 30), allDay: false },
-    { calendar: 'calendar.familjen', summary: 'Tandläkare', start: at(1, 8, 30), allDay: false },
-  ].filter((e) => new Date(e.start).getTime() > now - 3600_000)
+    ev('calendar.sportadmin', 'Innebandyträning F12', 0, 18, 0, 90, 'Påskbergshallen'),
+    ev('calendar.familjen', 'Föräldramöte', 0, 20, 30, 60, 'Skolan'),
+    ev('calendar.familjen', 'Tandläkare Elsa', 1, 8, 30, 45),
+    ev('calendar.sportadmin', 'Innebandyträning F12', 2, 17, 30, 90, 'Påskbergshallen'),
+    ev('calendar.sportadmin', 'Match mot Varla IBK', 4, 10, 0, 120, 'Varla sporthall'),
+    ev('calendar.familjen', 'Middag hos mormor', 5, 17, 0, 180),
+    { calendar: 'calendar.familjen', summary: 'Lucia i skolan', start: dayStr(3), end: dayStr(4), allDay: true, uid: 'lucia' },
+    ev('calendar.sportadmin', 'Innebandyträning F12', 6, 17, 30, 90, 'Påskbergshallen'),
+  ]
+}
+
+/** Att-göra-listor i demot: skoluppgifter från Unikum och vem som skjutsar. */
+export function mockTodos(): Record<string, TodoItem[]> {
+  const d = (n: number) => {
+    const x = new Date()
+    x.setDate(x.getDate() + n)
+    return `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, '0')}-${String(x.getDate()).padStart(2, '0')}`
+  }
+  return {
+    'todo.skola': [
+      { uid: 's1', summary: 'Gympapåse', status: 'needs_action', due: d(1), description: 'Idrott – ta med inneskor' },
+      { uid: 's2', summary: 'Läxa: glosor vecka 50', status: 'needs_action', due: d(2), description: 'Engelska' },
+      { uid: 's3', summary: 'Lucia: vita kläder', status: 'needs_action', due: d(3), description: 'Från Unikum, klass 4B' },
+    ],
+    'todo.hemkoll_skjuts': [],
+  }
+}
+
+/** Timprognos i demot: regn mitt på eftermiddagen. */
+export function mockForecast(): ForecastHour[] {
+  const out: ForecastHour[] = []
+  const t = new Date()
+  t.setMinutes(0, 0, 0)
+  for (let i = 1; i <= 24; i++) {
+    const d = new Date(t.getTime() + i * 3600_000)
+    const h = d.getHours()
+    const rain = h >= 14 && h <= 16
+    out.push({ datetime: d.toISOString(), condition: rain ? 'rainy' : 'cloudy', precipitation: rain ? 1.2 : 0, precipitation_probability: rain ? 80 : 10, temperature: 2 })
+  }
+  return out
 }
 
 /** Timförbrukning (kWh): runt 0,35 på natten, toppar på morgon och kväll. */

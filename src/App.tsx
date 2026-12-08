@@ -1,4 +1,4 @@
-import { DoorOpen, Ellipsis, House, MessageCircle, Zap, type LucideIcon } from 'lucide-react'
+import { CalendarDays, ChevronLeft, DoorOpen, House, MessageCircle, Zap, type LucideIcon } from 'lucide-react'
 import { useState } from 'react'
 import { HassProvider, useHass } from './ha/HassProvider'
 import { loadSettings, saveSettings } from './ha/settings'
@@ -9,19 +9,20 @@ import { Energy } from './pages/Energy'
 import { Events } from './pages/Events'
 import { SettingsPage } from './pages/SettingsPage'
 import { Chat, useChat, useUnread } from './pages/Chat'
+import { Calendar } from './pages/Calendar'
 import { MediaDetail } from './components/MediaDetail'
 import { AlarmSheet, CameraSheet } from './components/Sheets'
 import { Greeting } from './components/Greeting'
 import { UiProvider } from './ui/UiContext'
 
-type Tab = 'home' | 'rooms' | 'energy' | 'chat' | 'more'
+type Tab = 'home' | 'calendar' | 'rooms' | 'energy' | 'chat' | 'more'
 
 const TABS: [Tab, LucideIcon, string][] = [
   ['home', House, 'Hem'],
+  ['calendar', CalendarDays, 'Kalender'],
   ['rooms', DoorOpen, 'Rum'],
   ['energy', Zap, 'Energi'],
   ['chat', MessageCircle, 'Chatt'],
-  ['more', Ellipsis, 'Mer'],
 ]
 
 function Shell({ settings, onSave }: { settings: Settings; onSave: (s: Settings) => void }) {
@@ -38,9 +39,14 @@ function Shell({ settings, onSave }: { settings: Settings; onSave: (s: Settings)
   return (
     <div className="app">
       {tab === 'home' ? (
-        <Greeting status={status} />
+        <Greeting status={status} onMore={() => go('more')} />
       ) : (
         <header className="page-head">
+          {tab === 'more' && (
+            <button className="back" onClick={() => go('home')}>
+              <ChevronLeft size={20} aria-hidden /> Hem
+            </button>
+          )}
           <h1>{tab === 'chat' ? 'Familjen' : tab === 'more' ? 'Mer' : TABS.find((t) => t[0] === tab)?.[2]}</h1>
           {tab === 'more' && (
             <div className="segmented" role="tablist">
@@ -58,6 +64,7 @@ function Shell({ settings, onSave }: { settings: Settings; onSave: (s: Settings)
         {tab === 'home' && <Home goEnergy={() => go('energy')} />}
         {tab === 'rooms' && <Rooms />}
         {tab === 'energy' && <Energy />}
+        {tab === 'calendar' && <Calendar />}
         {tab === 'chat' && <Chat msgs={msgs} reload={reload} onSeen={markRead} />}
         {tab === 'more' && more === 'events' && <Events />}
         {tab === 'more' && more === 'settings' && <SettingsPage settings={settings} onSave={onSave} />}

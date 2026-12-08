@@ -26,7 +26,37 @@ export interface CalEvent {
   calendar: string
   summary: string
   start: string // ISO eller datum (heldag)
+  end?: string
   allDay: boolean
+  location?: string
+  description?: string
+  uid?: string
+}
+
+export interface TodoItem {
+  uid: string
+  summary: string
+  status: 'needs_action' | 'completed'
+  due?: string
+  description?: string
+}
+
+export interface ForecastHour {
+  datetime: string
+  condition?: string
+  precipitation?: number
+  precipitation_probability?: number
+  temperature?: number
+}
+
+export interface NewEvent {
+  summary: string
+  /** YYYY-MM-DD för heldag, annars ISO med tid */
+  start: string
+  end: string
+  allDay: boolean
+  description?: string
+  location?: string
 }
 
 export interface Usage {
@@ -45,6 +75,15 @@ export interface ChatMessage {
 }
 
 export interface Hass {
+  /** Lägg in en händelse i en kalender som går att skriva i (calendar.create_event). */
+  createEvent: (calendar: string, ev: NewEvent) => Promise<void>
+  /** Att-göra-lista: hämta, lägg till, ändra och ta bort. */
+  getTodo: (entity: string, all?: boolean) => Promise<TodoItem[]>
+  addTodo: (entity: string, summary: string, extra?: { description?: string; due_date?: string }) => Promise<void>
+  updateTodo: (entity: string, uid: string, change: { status?: TodoItem['status']; description?: string; rename?: string }) => Promise<void>
+  removeTodo: (entity: string, uids: string[]) => Promise<void>
+  /** Väderprognos per timme (weather.get_forecasts). */
+  getForecast: (entity: string) => Promise<ForecastHour[]>
   /** Namnet på den som är inloggad (HA-användaren som äger token). */
   userName: string
   /** Familjechatten: en att-göra-lista i HA vars namn innehåller "chatt". */

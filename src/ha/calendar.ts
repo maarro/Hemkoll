@@ -1,0 +1,119 @@
+import { useCallback, useEffect, useState } from 'react'
+import { useHass } from './HassProvider'
+import { calendars, domainOf, nameOf, persons } from './selectors'
+import type { CalEvent, HassEntities, TodoItem } from './types'
+
+/** Kalenderfärger i fast ordning, som i Apples Kalender. Färgen följer kalendern, inte ordningen på skärmen. */
+export const CAL_COLORS = ['#0a84ff', '#ff9f0a', '#30d158', '#ff375f', '#bf5af2', '#64d2ff', '#ffd60a', '#ff453a']
+
+export function calendarList(ents: HassEntities) {
+  return calendars(ents)
+    .sort((a, b) => a.entity_id.localeCompare(b.entity_id))
+    .map((e, i) => ({
+      id: e.entity_id,
+      name: nameOf(e),
+      color: CAL_COLORS[i % CAL_COLORS.length],
+      // CREATE_EVENT = 1 i HA:s calendar-funktioner
+      writable: ((Number(e.attributes.supported_features) || 0) & 1) === 1,
+    }))
+}
+export type CalInfo = ReturnType<typeof calendarList>[number]
+
+const SPORT = /sport|sportadmin|laget|innebandy|fotboll|handboll|hockey|basket|simning|gymnastik|träning|match|cup/i
+
+/** Träningar och matcher: de som behöver någon som skjutsar. */
+export const isSport = (ev: CalEvent, cal?: CalInfo) => SPORT.test(ev.summary) || (!!cal && SPORT.test(`${cal.name} ${cal.id}`))
+
+/** Starttid i ms, heldag räknas från midnatt lokal tid. */
+export const startMs = (e: CalEvent) => new Date(e.allDay ? `${e.start}T00:00` : e.start).getTime()
+
+export const ymd = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+
+/** Nyckel för en händelse, stabil även för kalendrar utan uid. */
+export const eventKey = (e: CalEvent) => `${e.calendar}|${e.start}|${e.summary}`
+
+/** "Gäller: Elsa" i beskrivningen, som Hemkoll skriver när man lägger in en händelse. */
+export const whoFor = (e: CalEvent) => /Gäller:\s*([^\n]+)/i.exec(e.description ?? '')?.[1]?.trim()
+
+export const schoolList = (ents: HassEntities) =>
+  Object.values(ents).find((e) => domainOf(e.entity_id) === 'todo' && /skola|unikum|läx/i.test(`${e.entity_id} ${nameOf(e)}`))?.entity_id
+export const skjutsList = (ents: HassEntities) =>
+  Object.values(ents).find((e) => domainOf(e.entity_id) === 'todo' && /skjuts/i.test(`${e.entity_id} ${nameOf(e)}`))?.entity_id
+
+export const familyNames = (ents: HassEntities) => persons(ents).map((p) => nameOf(p))
+
+/** Händelser från alla kalendrar, idag och framåt ett antal dagar. Laddas om var 15:e minut. */
+export function useEvents(days: number) {
+  const { entities, getEvents, status } = useHass()
+  const ids = calendars(entities).map((e) => e.entity_id)
+  const key = ids.join(',')
+  const [events, setEvents] = useState<CalEvent[]>([])
+  const [loaded, setLoaded] = useState(false)
+
+  const load = useCallback(() => {
+    if (!key) return
+    const start = new Date()
+    start.setHours(0, 0, 0, 0)
+    const end = new Date(start.getTime() + days * 86400_000 - 60_000)
+    getEvents(key.split(','), start, end)
+      .then((ev) => {
+        setEvents(ev)
+        setLoaded(true)
+      })
+      .catch(() => setLoaded(true))
+  }, [getEvents, key, days])
+
+  useEffect(() => {
+    if (status !== 'connected' && status !== 'demo') return
+    load()
+    const t = setInterval(load, 15 * 60_000)
+    return () => clearInterval(t)
+  }, [load, status])
+
+  return { events, loaded, reload: load }
+}
+
+/** En att-göra-lista som laddas om när den ändras i Home Assistant. */
+export function useTodo(entity: string | undefined, all = false) {
+  const { entities, getTodo, status } = useHass()
+  const [items, setItems] = useState<TodoItem[]>([])
+  const marker = entity ? `${entities[entity]?.state}|${entities[entity]?.last_updated}` : ''
+  const load = useCallback(() => {
+    if (!entity) return
+    getTodo(entity, all)
+      .then(setItems)
+      .catch(() => undefined)
+  }, [getTodo, entity, all])
+  useEffect(() => {
+    if (status !== 'connected' && status !== 'demo') return
+    load()
+  }, [load, status, marker])
+  return { items, reload: load }
+}
+
+/**
+ * Vem skjutsar: sparas i en att-göra-lista i HA ("Hemkoll skjuts") så att alla ser samma sak.
+ * Varje rad = en händelse (nyckeln) och beskrivningen = vem som kör.
+ */
+export function useSkjuts() {
+  const { entities, addTodo, updateTodo, removeTodo } = useHass()
+  const list = skjutsList(entities)
+  const { items, reload } = useTodo(list)
+  const who = (e: CalEvent) => items.find((i) => i.summary === eventKey(e))?.description || undefined
+  const set = async (e: CalEvent, person: string | null) => {
+    if (!list) return
+    const existing = items.find((i) => i.summary === eventKey(e))
+    if (!person) {
+      if (existing) await removeTodo(list, [existing.uid])
+    } else if (existing) await updateTodo(list, existing.uid, { description: person })
+    else await addTodo(list, eventKey(e), { description: person })
+    // Städa bort det som passerat mer än ett dygn sedan
+    const old = items.filter((i) => {
+      const start = i.summary.split('|')[1]
+      return start && new Date(start.length === 10 ? `${start}T23:59` : start).getTime() < Date.now() - 86400_000
+    })
+    if (old.length) await removeTodo(list, old.map((i) => i.uid))
+    reload()
+  }
+  return { enabled: !!list, who, set }
+}

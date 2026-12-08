@@ -6,9 +6,9 @@ import {
   subscribeEntities,
   type Connection,
 } from 'home-assistant-js-websocket'
-import type { Area, CalEvent, ChatMessage, Hass, Usage, HassEntities, LogEvent, PricePoint, Settings, Status } from './types'
+import type { Area, CalEvent, ChatMessage, ForecastHour, Hass, NewEvent, TodoItem, Usage, HassEntities, LogEvent, PricePoint, Settings, Status } from './types'
 import { kindFromDevice, setKindHints, type MediaKind } from './selectors'
-import { initialMockEntities, mockAreaOf, mockAreas, mockDailyCost, mockDeviceOf, mockEnergy, mockChat, mockEvents, mockHourly, mockUsage, mockLogbook, mockPowerHistory, mockPrices, mockService, tick } from './mock'
+import { initialMockEntities, mockAreaOf, mockAreas, mockDailyCost, mockDeviceOf, mockEnergy, mockChat, mockEvents, mockForecast, mockTodos, mockHourly, mockUsage, mockLogbook, mockPowerHistory, mockPrices, mockService, tick } from './mock'
 
 const Ctx = createContext<Hass | null>(null)
 
@@ -29,6 +29,8 @@ export function HassProvider({ settings, children }: { settings: Settings; child
   const [noise, setNoise] = useState<Set<string>>(new Set())
   const [userName, setUserName] = useState('')
   const demoChat = useRef<ChatMessage[]>(mockChat())
+  const demoEvents = useRef<CalEvent[]>([])
+  const demoTodos = useRef<Record<string, TodoItem[]>>(mockTodos())
 
   useEffect(() => {
     let cancelled = false
@@ -212,7 +214,11 @@ export function HassProvider({ settings, children }: { settings: Settings; child
   /** Kalenderhändelser, sorterade på starttid. */
   const getEvents = useCallback(
     async (calendarIds: string[], start: Date, end: Date): Promise<CalEvent[]> => {
-      if (settings.demo) return mockEvents()
+      if (settings.demo)
+        return [...mockEvents(), ...demoEvents.current]
+          .filter((e) => calendarIds.includes(e.calendar))
+          .filter((e) => new Date(e.allDay ? `${e.start}T23:59` : (e.end ?? e.start)).getTime() >= start.getTime() && new Date(e.allDay ? `${e.start}T00:00` : e.start).getTime() <= end.getTime())
+          .sort((a, b) => new Date(a.allDay ? `${a.start}T00:00` : a.start).getTime() - new Date(b.allDay ? `${b.start}T00:00` : b.start).getTime())
       if (!conn.current || !calendarIds.length) return []
       const res = (await haCallService(
         conn.current,
@@ -221,11 +227,135 @@ export function HassProvider({ settings, children }: { settings: Settings; child
         { start_date_time: start.toISOString(), end_date_time: end.toISOString() },
         { entity_id: calendarIds },
         true,
-      )) as { response?: Record<string, { events?: { summary?: string; start: string }[] }> }
+      )) as {
+        response?: Record<string, { events?: { summary?: string; start: string; end?: string; location?: string; description?: string; uid?: string }[] }>
+      }
       const out: CalEvent[] = []
       for (const [cal, v] of Object.entries(res?.response ?? {}))
-        for (const e of v.events ?? []) out.push({ calendar: cal, summary: e.summary ?? '', start: e.start, allDay: !e.start.includes('T') })
+        for (const e of v.events ?? [])
+          out.push({
+            calendar: cal,
+            summary: e.summary ?? '',
+            start: e.start,
+            end: e.end,
+            allDay: !e.start.includes('T'),
+            location: e.location || undefined,
+            description: e.description || undefined,
+            uid: e.uid,
+          })
       return out.sort((a, b) => new Date(a.start).getTime() - new Date(b.start).getTime())
+    },
+    [settings.demo],
+  )
+
+  const createEvent = useCallback(
+    async (calendar: string, ev: NewEvent) => {
+      if (settings.demo) {
+        demoEvents.current = [...demoEvents.current, { calendar, ...ev, uid: `demo-${Date.now()}` }]
+        return
+      }
+      if (!conn.current) throw new Error('Inte ansluten')
+      const data: Record<string, unknown> = { summary: ev.summary }
+      if (ev.allDay) {
+        data.start_date = ev.start
+        data.end_date = ev.end
+      } else {
+        data.start_date_time = ev.start
+        data.end_date_time = ev.end
+      }
+      if (ev.description) data.description = ev.description
+      if (ev.location) data.location = ev.location
+      await haCallService(conn.current, 'calendar', 'create_event', data, { entity_id: calendar })
+    },
+    [settings.demo],
+  )
+
+  const getTodo = useCallback(
+    async (entity: string, all = false): Promise<TodoItem[]> => {
+      if (settings.demo) return (demoTodos.current[entity] ?? []).filter((i) => all || i.status === 'needs_action')
+      if (!conn.current) return []
+      const res = (await haCallService(
+        conn.current,
+        'todo',
+        'get_items',
+        all ? { status: ['needs_action', 'completed'] } : {},
+        { entity_id: entity },
+        true,
+      )) as { response?: Record<string, { items?: TodoItem[] }> }
+      return res?.response?.[entity]?.items ?? []
+    },
+    [settings.demo],
+  )
+
+  const touchDemo = (entity: string) =>
+    setEntities((e) =>
+      e[entity]
+        ? {
+            ...e,
+            [entity]: {
+              ...e[entity],
+              state: String((demoTodos.current[entity] ?? []).filter((i) => i.status === 'needs_action').length),
+              last_updated: new Date().toISOString(),
+            },
+          }
+        : e,
+    )
+
+  const addTodo = useCallback(
+    async (entity: string, summary: string, extra: { description?: string; due_date?: string } = {}) => {
+      if (settings.demo) {
+        demoTodos.current[entity] = [
+          ...(demoTodos.current[entity] ?? []),
+          { uid: `demo-${Date.now()}`, summary, status: 'needs_action', due: extra.due_date, description: extra.description },
+        ]
+        touchDemo(entity)
+        return
+      }
+      if (!conn.current) throw new Error('Inte ansluten')
+      await haCallService(conn.current, 'todo', 'add_item', { item: summary, ...extra }, { entity_id: entity })
+    },
+    [settings.demo],
+  )
+
+  const updateTodo = useCallback(
+    async (entity: string, uid: string, change: { status?: TodoItem['status']; description?: string; rename?: string }) => {
+      if (settings.demo) {
+        demoTodos.current[entity] = (demoTodos.current[entity] ?? []).map((i) =>
+          i.uid === uid
+            ? { ...i, status: change.status ?? i.status, description: change.description ?? i.description, summary: change.rename ?? i.summary }
+            : i,
+        )
+        touchDemo(entity)
+        return
+      }
+      if (!conn.current) throw new Error('Inte ansluten')
+      await haCallService(conn.current, 'todo', 'update_item', { item: uid, ...change }, { entity_id: entity })
+    },
+    [settings.demo],
+  )
+
+  const removeTodo = useCallback(
+    async (entity: string, uids: string[]) => {
+      if (!uids.length) return
+      if (settings.demo) {
+        demoTodos.current[entity] = (demoTodos.current[entity] ?? []).filter((i) => !uids.includes(i.uid))
+        touchDemo(entity)
+        return
+      }
+      if (!conn.current) throw new Error('Inte ansluten')
+      await haCallService(conn.current, 'todo', 'remove_item', { item: uids }, { entity_id: entity })
+    },
+    [settings.demo],
+  )
+
+  const getForecast = useCallback(
+    async (entity: string): Promise<ForecastHour[]> => {
+      if (settings.demo) return mockForecast()
+      if (!conn.current) return []
+      const res = (await haCallService(conn.current, 'weather', 'get_forecasts', { type: 'hourly' }, { entity_id: entity }, true)) as {
+        response?: Record<string, { forecast?: ForecastHour[] }>
+      }
+      return res?.response?.[entity]?.forecast ?? []
     },
     [settings.demo],
   )
@@ -356,6 +486,12 @@ export function HassProvider({ settings, children }: { settings: Settings; child
         getHistory,
         getDaily,
         getEvents,
+        createEvent,
+        getTodo,
+        addTodo,
+        updateTodo,
+        removeTodo,
+        getForecast,
         getHourly,
         getUsage,
         areas,

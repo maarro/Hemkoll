@@ -1,4 +1,4 @@
-import { Cloud, CloudFog, CloudLightning, CloudRain, CloudSnow, CloudSun, Moon, Sun, Wind } from 'lucide-react'
+import { Cloud, CloudFog, CloudLightning, CloudRain, CloudSnow, CloudSun, Moon, Sun, Wind, Settings2 } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { useHass } from '../ha/HassProvider'
 import { nameOf, persons, weather } from '../ha/selectors'
@@ -27,7 +27,7 @@ function greeting(h: number) {
 }
 
 /** Överst på Hem: hälsning, datum, väder och vem som är hemma. */
-export function Greeting({ status }: { status: string }) {
+export function Greeting({ status, onMore }: { status: string; onMore?: () => void }) {
   const { entities } = useHass()
   const [now, setNow] = useState(new Date())
   useEffect(() => {
@@ -56,6 +56,11 @@ export function Greeting({ status }: { status: string }) {
         </p>
       </div>
       <div className="greet-right">
+        {onMore && (
+          <button className="icon-btn" onClick={onMore} aria-label="Händelser och inställningar">
+            <Settings2 size={18} aria-hidden />
+          </button>
+        )}
         {status !== 'connected' && <span className={`pill ${status}`}>{status === 'demo' ? 'Demo' : status === 'connecting' ? 'Ansluter' : 'Offline'}</span>}
         <div className="people">
           {people.map((p) => (
