@@ -46,7 +46,7 @@ function frontWindow({ x, y, w, h }: { x: number; y: number; w: number; h: numbe
  * någon är hemma, och det ligger snö på taket när det är minusgrader eller snöar.
  * Natt med måne och stjärnor, dag med sol.
  */
-export function HouseHero({ onPrice }: { onPrice?: () => void }) {
+export function HouseHero({ onPrice, showPrice = true }: { onPrice?: () => void; showPrice?: boolean }) {
   const { entities, areas, areaOf } = useHass()
   const { prices } = usePrices()
   const [hour, setHour] = useState(new Date().getHours())
@@ -248,7 +248,7 @@ export function HouseHero({ onPrice }: { onPrice?: () => void }) {
           </span>
         )}
       </div>
-      {nowPrice !== undefined && level && (
+      {showPrice && nowPrice !== undefined && level && (
         <button className="hh-price" onClick={onPrice} aria-label={`Elpris ${kr(nowPrice)} kronor per kilowattimme, ${level.name.toLowerCase()}`}>
           <span className="hh-price-now" style={{ color: TONE_COLOR[level.tone] }}>
             <Zap size={14} strokeWidth={2.4} aria-hidden />

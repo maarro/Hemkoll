@@ -35,15 +35,14 @@ export function Greeting({ status, onMore }: { status: string; onMore?: () => vo
     return () => clearInterval(t)
   }, [])
   const people = persons(entities)
-  const date = now.toLocaleDateString('sv-SE', { weekday: 'long', day: 'numeric', month: 'long' })
+  const date = now.toLocaleDateString('sv-SE', { weekday: 'long', day: 'numeric', month: 'short' }).replace('.', '')
 
   return (
     <header className="greet">
       <div>
-        <h1>{greeting(now.getHours())}</h1>
-        <p className="greet-sub">
-          <span className="greet-date">{date}</span>
-        </p>
+        <h1>
+          {greeting(now.getHours())} <span className="greet-date">{date}</span>
+        </h1>
       </div>
       <div className="greet-right">
         {onMore && (

@@ -67,6 +67,10 @@ function Shell({ settings, onSave }: { settings: Settings; onSave: (s: Settings)
           <Home
             goEnergy={() => go('energy')}
             goCalendar={() => go('calendar')}
+            goRooms={() => {
+              setRoom(null)
+              go('rooms')
+            }}
             openRoom={(id) => {
               setRoom(id)
               go('rooms')

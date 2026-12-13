@@ -1,3 +1,5 @@
+import { ChevronDown } from 'lucide-react'
+import { useState } from 'react'
 import { useHass } from '../ha/HassProvider'
 import { Alerts } from '../components/Alerts'
 import { FavRow } from '../components/EntityTile'
@@ -6,33 +8,72 @@ import { RoomStrip } from '../components/RoomStrip'
 import { Scenes } from '../components/Scenes'
 import { Today } from '../components/Today'
 import { HouseHero } from '../components/HouseHero'
+import { ElCards, LampList, PriceDay } from '../components/Dash'
 import { useFavorites } from '../ui/favorites'
 
+const MORE_KEY = 'hemkoll.home.more'
+
 /**
- * Hem, en daglig översikt: huset med väder och elpris, det viktiga idag per person,
- * det som behöver göras något åt, rummen, favoriterna och scenerna.
+ * Hem: huset, elen och lamporna först, eftersom det är det som används mest.
+ * Idag, rummen, favoriterna, scenerna och resten ligger under Mer längst ner.
  * Larm, lås och kameror finns under Trygghet.
  */
-export function Home({ goEnergy, goCalendar, openRoom }: { goEnergy: () => void; goCalendar: () => void; openRoom: (id: string) => void }) {
+export function Home({
+  goEnergy,
+  goCalendar,
+  goRooms,
+  openRoom,
+}: {
+  goEnergy: () => void
+  goCalendar: () => void
+  goRooms: () => void
+  openRoom: (id: string) => void
+}) {
   const { entities } = useHass()
   const favs = useFavorites().map((id) => entities[id]).filter(Boolean)
+  const [more, setMore] = useState(() => {
+    try {
+      return localStorage.getItem(MORE_KEY) === '1'
+    } catch {
+      return false
+    }
+  })
+  const flip = () => {
+    setMore(!more)
+    try {
+      localStorage.setItem(MORE_KEY, more ? '0' : '1')
+    } catch {
+      /* privat läge */
+    }
+  }
 
   return (
     <div className="stack">
-      <HouseHero onPrice={goEnergy} />
-      <Today goCalendar={goCalendar} />
+      <HouseHero showPrice={false} />
+      <ElCards onOpen={goEnergy} />
+      <LampList onAll={goRooms} />
+      <PriceDay onOpen={goEnergy} />
       <Alerts />
-      <RoomStrip openRoom={openRoom} />
-      <section>
-        <h2 className="section-title">Favoriter</h2>
-        {favs.length ? <FavRow list={favs} /> : <p className="empty">Håll inne på en enhet i ett rum för att fästa den här.</p>}
-      </section>
-      <Scenes />
-      <BambuCard />
-      <div className="status-row">
-        <BathroomCard />
-        <ApplianceCards />
-      </div>
+      <button className={`more-toggle ${more ? 'open' : ''}`} onClick={flip} aria-expanded={more}>
+        {more ? 'Visa mindre' : 'Mer: idag, rum, favoriter och scener'}
+        <ChevronDown size={18} aria-hidden />
+      </button>
+      {more && (
+        <>
+          <Today goCalendar={goCalendar} />
+          <RoomStrip openRoom={openRoom} />
+          <section>
+            <h2 className="section-title">Favoriter</h2>
+            {favs.length ? <FavRow list={favs} /> : <p className="empty">Håll inne på en enhet i ett rum för att fästa den här.</p>}
+          </section>
+          <Scenes />
+          <BambuCard />
+          <div className="status-row">
+            <BathroomCard />
+            <ApplianceCards />
+          </div>
+        </>
+      )}
     </div>
   )
 }

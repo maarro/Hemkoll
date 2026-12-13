@@ -64,6 +64,10 @@ export function initialMockEntities(): HassEntities {
     ent('sensor.deltaco_vardagsrum_power', '9', { ...W, friendly_name: 'Golvlampa vardagsrum' }),
     ent('switch.ikea_hall', 'off', { friendly_name: 'Hallampa (IKEA)' }),
     ent('switch.kaffebryggare', 'off', { friendly_name: 'Kaffebryggare' }),
+    ent('switch.lampa_skank', 'on', { friendly_name: 'Lampa skänk' }),
+    ent('switch.ljusslinga_vardagsrum', 'off', { friendly_name: 'Ljusslinga vardagsrum' }),
+    ent('light.taklampa_kok', 'on', { friendly_name: 'Taklampa kök', brightness: 180 }),
+    ent('switch.saras_plats_uttag', 'off', { friendly_name: 'Saras plats' }),
     ent('sensor.kaffebryggare_power', '0', { ...W, friendly_name: 'Kaffebryggare' }),
 
     // Media
@@ -473,6 +477,10 @@ export const mockAreaOf: Record<string, string> = {
   'sensor.tvattmaskin_power': 'tvattstuga',
   'sensor.torktumlare_power': 'tvattstuga',
   'switch.ikea_hall': 'hall',
+  'switch.lampa_skank': 'hall',
+  'switch.ljusslinga_vardagsrum': 'vardagsrum',
+  'light.taklampa_kok': 'kok',
+  'switch.saras_plats_uttag': 'sovrum',
   'lock.ytterdorr': 'hall',
   'alarm_control_panel.hemlarm': 'hall',
   'camera.entre': 'hall',

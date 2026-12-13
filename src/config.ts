@@ -123,6 +123,9 @@ export const config = {
   /** Entiteter som aldrig ska visas (t.ex. kylskåpets uttag). */
   hidden: [] as string[],
 
+  /** Lampor på Hem. Tom lista = alla light.* plus uttag med lamp-, ljus- eller uttag-namn. */
+  lamps: [] as string[],
+
   /** Manuell koppling uttag -> effektsensor, om automatiken inte hittar den. */
   powerFor: {} as Record<string, string>,
 }

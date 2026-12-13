@@ -276,3 +276,21 @@ export function meters(ents: HassEntities, deviceOf: Record<string, string>) {
     })
     .filter((m) => m.energy)
 }
+
+const LAMP_NAME = /lamp|ljus|slinga|belysning|spot|uttag|plafond|stake/i
+const NOT_LAMP = /tvätt|tvatt|tork|värme|varme|kaffe|dator|\bmac\b|\bpc\b|\btv\b|tv-|laddare|bambu|vädring|vadring|test|garage|disk|ugn|frys|kyl|pump|router/i
+
+/** Lamporna på Hem: config.lamps om den är ifylld, annars light.* och uttag som heter något med lampa, ljus eller uttag. */
+export function lamps(ents: HassEntities, areaOf: Record<string, string> = {}, areaName: (id: string) => string = () => '', noise: Set<string> = new Set()) {
+  const list = config.lamps.length
+    ? config.lamps.map((id) => ents[id]).filter(Boolean)
+    : Object.values(ents).filter((e) => {
+        const d = domainOf(e.entity_id)
+        if (d !== 'light' && d !== 'switch') return false
+        if (!visible(e.entity_id) || noise.has(e.entity_id) || e.state === 'unavailable') return false
+        if (/rör ej|ror ej/i.test(areaName(areaOf[e.entity_id] ?? ''))) return false
+        const n = nameOf(e) + ' ' + e.entity_id
+        return d === 'light' ? !NOT_LAMP.test(n) || LAMP_NAME.test(n) : LAMP_NAME.test(n) && !NOT_LAMP.test(n)
+      })
+  return list.sort((a, b) => nameOf(a).localeCompare(nameOf(b), 'sv'))
+}

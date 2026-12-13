@@ -1,36 +1,35 @@
 /*
-  Hemkoll – formspråk i Apples anda
-  Mörk tapet i botten och glasytor ovanpå, som i Hem-appen och iOS 26.
-  Det som är PÅ blir en ljus ruta med färgad ikon. Systemfärger från iOS:
-  orange för ström och ljus, teal för energi, grönt för tryggt, rött bara för det som kräver handling.
+  Hemkoll – ljust och lugnt, med färg bara där det betyder något.
+  Ljusgrå botten, vita kort och stora siffror. Det som är PÅ blir svart med vit text.
+  Elkorten får färg efter priset: grönt när det är billigt, gult när det är dyrt, rött när det är mycket dyrt.
 */
 
 :root {
-  /* Systemfärger, mörkt läge */
-  --label: #ffffff;
-  --label-2: rgba(235, 235, 245, 0.62);
-  --label-3: rgba(235, 235, 245, 0.32);
-  --sep: rgba(255, 255, 255, 0.1);
-  --orange: #ff9f0a;
-  --yellow: #ffd60a;
-  --teal: #64d2ff;
-  --blue: #0a84ff;
-  --green: #30d158;
-  --red: #ff453a;
-  --pink: #ff375f;
-  --indigo: #5e5ce6;
+  --bg: #ebebee;
+  --label: #111113;
+  --label-2: #6b6b73;
+  --label-3: #a1a1a9;
+  --sep: rgba(17, 17, 19, 0.08);
+  --orange: #ff9500;
+  --yellow: #ffcc00;
+  --teal: #0a9fd8;
+  --blue: #007aff;
+  --green: #1fb24a;
+  --red: #ff3b30;
+  --pink: #ff2d55;
+  --indigo: #5856d6;
 
-  /* Glas */
-  --glass: rgba(255, 255, 255, 0.075);
-  --glass-2: rgba(255, 255, 255, 0.12);
-  --glass-3: rgba(255, 255, 255, 0.18);
-  --glass-edge: inset 0 0.5px 0 rgba(255, 255, 255, 0.22), inset 0 0 0 0.5px rgba(255, 255, 255, 0.07);
-  --blur: blur(28px) saturate(170%);
-  --blur-bar: blur(30px) saturate(190%);
-  --blur-soft: blur(12px);
-  --on: rgba(255, 255, 255, 0.93);
-  --on-label: #1c1c1e;
-  --on-label-2: rgba(60, 60, 67, 0.62);
+  /* Ytor */
+  --glass: #ffffff;
+  --glass-2: #f1f1f4;
+  --glass-3: #e5e5ea;
+  --glass-edge: 0 1px 1px rgba(17, 17, 19, 0.03), 0 10px 28px -16px rgba(17, 17, 19, 0.18);
+  --blur: none;
+  --blur-bar: blur(24px) saturate(180%);
+  --blur-soft: blur(10px);
+  --on: #141416;
+  --on-label: #ffffff;
+  --on-label-2: rgba(255, 255, 255, 0.6);
 
   /* Bakåtkompatibla namn (används i komponenter) */
   --snow: var(--label);
@@ -39,17 +38,17 @@
   --ice: var(--teal);
   --rose: var(--red);
   --moss: var(--green);
-  --night: #0b0b12;
+  --night: var(--bg);
   --dusk: var(--glass);
   --dusk-2: var(--glass-2);
   --frost: var(--glass-3);
-  --lamp-soft: rgba(255, 159, 10, 0.18);
-  --lamp-line: rgba(255, 159, 10, 0.45);
-  --ice-soft: rgba(100, 210, 255, 0.16);
-  --rose-soft: rgba(255, 69, 58, 0.2);
-  --moss-soft: rgba(48, 209, 88, 0.16);
+  --lamp-soft: rgba(255, 149, 0, 0.14);
+  --lamp-line: rgba(255, 149, 0, 0.45);
+  --ice-soft: rgba(10, 159, 216, 0.12);
+  --rose-soft: rgba(255, 59, 48, 0.12);
+  --moss-soft: rgba(31, 178, 74, 0.12);
 
-  --r-card: 26px;
+  --r-card: 28px;
   --r-tile: 22px;
   --r-ctrl: 14px;
 
@@ -58,10 +57,10 @@
   line-height: 1.35;
   letter-spacing: -0.01em;
   color: var(--label);
-  background: var(--night);
+  background: var(--bg);
   -webkit-font-smoothing: antialiased;
   -webkit-tap-highlight-color: transparent;
-  color-scheme: dark;
+  color-scheme: light;
 }
 
 /* Siffror i SF Rounded, som i Apples widgets */
@@ -74,12 +73,9 @@ html { background: var(--night); }
 body {
   margin: 0;
   min-height: 100dvh;
-  /* Tapeten: skymning över ett hus, tre mjuka ljuskällor */
   background:
-    radial-gradient(90% 55% at 15% 0%, rgba(80, 110, 190, 0.55) 0%, transparent 60%),
-    radial-gradient(80% 50% at 100% 18%, rgba(150, 80, 140, 0.42) 0%, transparent 62%),
-    radial-gradient(90% 60% at 50% 105%, rgba(255, 140, 60, 0.22) 0%, transparent 60%),
-    linear-gradient(180deg, #1a2036 0%, #141421 45%, #0b0b12 100%);
+    radial-gradient(120% 60% at 50% -10%, #ffffff 0%, rgba(255, 255, 255, 0) 60%),
+    var(--bg);
   background-attachment: fixed;
 }
 button { font: inherit; color: inherit; cursor: pointer; background: none; border: 0; padding: 0; letter-spacing: inherit; }
@@ -731,3 +727,192 @@ button.card { width: 100%; text-align: left; }
 .sched-time { font-size: 0.72rem; color: var(--label-2); font-variant-numeric: tabular-nums; }
 .sched-title { font-weight: 600; font-size: 0.88rem; line-height: 1.2; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .sched-room { font-size: 0.72rem; color: var(--label-3); }
+/* ====================================================================
+   Ljust tema: rättningar av ställen som hade mörka färger inbakade
+   ==================================================================== */
+.avatar { border-color: var(--bg); }
+.avatar.away { background: var(--glass-3); }
+.pill { background: var(--glass); color: var(--label-2); box-shadow: var(--glass-edge); }
+.pill.demo { background: rgba(0, 122, 255, 0.12); color: #0057c2; box-shadow: none; }
+.sheet-backdrop { background: rgba(17, 17, 19, 0.28); }
+.sheet { background: #f6f6f8; box-shadow: 0 -10px 40px rgba(17, 17, 19, 0.12); }
+.sheet .card, .sheet .note { background: #fff; }
+.tabs { background: rgba(255, 255, 255, 0.82); box-shadow: 0 1px 0 rgba(255, 255, 255, 0.9) inset, 0 12px 34px -8px rgba(17, 17, 19, 0.22); }
+.tabs button { color: var(--label-2); }
+.tabs button.sel { color: #fff; background: var(--on); }
+.badge { box-shadow: 0 0 0 2px #fff; }
+.toast { background: rgba(20, 20, 22, 0.92); color: #fff; box-shadow: 0 12px 30px rgba(17, 17, 19, 0.25); }
+.chip-btn.suggest { background: rgba(0, 122, 255, 0.12); color: #0057c2; }
+.card.status.lit .chip-btn { background: rgba(255, 255, 255, 0.14); color: #fff; }
+.keypad button:active { background: var(--glass-3); }
+.volume input[type='range'] { background: linear-gradient(90deg, var(--on) var(--v, 50%), var(--glass-3) var(--v, 50%)); }
+.round.main { background: var(--on); color: #fff; }
+.tile-play { background: var(--on); color: #fff; }
+.tile.lit .tile-play { background: #fff; color: var(--on); }
+.heat-cell.sel { outline-color: var(--label); }
+.price-past { fill: rgba(235, 235, 238, 0.65); }
+.marker-line { stroke: rgba(17, 17, 19, 0.3); }
+.price-svg .bar.past { fill: rgba(17, 17, 19, 0.07); }
+.facts div, .sheet .facts div { background: var(--glass-2); }
+.segmented { background: var(--glass-3); }
+.segmented button.sel { background: #fff; box-shadow: 0 2px 6px rgba(17, 17, 19, 0.12); }
+.room-card.lit .room-sub { color: #b25f00; }
+.price-chip.tone-mid .price-level { color: #a87900; }
+.price-chip.tone-low .price-level { color: var(--green); }
+.price-chip.tone-high .price-level { color: #e0321c; }
+.skjuts.missing { background: rgba(255, 204, 0, 0.22); color: #7d5a00; }
+.task-due.soon { color: #a87900; }
+.bubble { background: #fff; box-shadow: var(--glass-edge); }
+.chat-system { box-shadow: var(--glass-edge); }
+.quick .chip { background: rgba(255, 255, 255, 0.9); }
+.composer { background: rgba(255, 255, 255, 0.92); box-shadow: 0 10px 30px -10px rgba(17, 17, 19, 0.25); }
+.field input, .field select, .field textarea { background: #fff; box-shadow: inset 0 0 0 1px var(--sep); }
+.sheet .field input, .sheet .field select, .sheet .field textarea { background: #fff; }
+.tile.warn, .card.status.warn { background: linear-gradient(160deg, rgba(255, 59, 48, 0.16), rgba(255, 59, 48, 0.05)), #fff; }
+.alert.warn { background: linear-gradient(90deg, rgba(255, 59, 48, 0.14), rgba(255, 59, 48, 0.04)), #fff; }
+.tip-card { background: linear-gradient(160deg, rgba(255, 204, 0, 0.18), rgba(255, 204, 0, 0.04) 60%), #fff; }
+.pulse { background: linear-gradient(160deg, rgba(10, 159, 216, 0.1) 0%, rgba(255, 255, 255, 0) 55%), #fff; }
+.mbar span { background: rgba(10, 159, 216, 0.35); }
+.hbar { background: rgba(10, 159, 216, 0.28); }
+.hbar-col.today .hbar { background-image: repeating-linear-gradient(135deg, rgba(255, 255, 255, 0.5) 0 4px, transparent 4px 8px); }
+.price-svg .bar { fill: rgba(10, 159, 216, 0.35); }
+@media (prefers-reduced-transparency: reduce) {
+  .tabs, .toast, .composer { background: #fff; }
+  .toast { background: #141416; }
+}
+
+/* ====================================================================
+   Hem: rubrik, huset, färgkorten, dagens pris och lamporna
+   ==================================================================== */
+.greet { align-items: flex-start; margin: 6px 0 2px; }
+.greet h1 { font-size: 2.35rem; font-weight: 650; letter-spacing: -0.045em; line-height: 1; }
+.greet > div:first-child { min-width: 0; }
+.greet h1 .greet-date { display: block; font-weight: 400; color: var(--label-3); }
+.greet-sub { margin-top: 10px; }
+.greet-right .icon-btn { background: #fff; box-shadow: var(--glass-edge); }
+.page-head h1 { font-size: 2.6rem; font-weight: 650; letter-spacing: -0.045em; line-height: 1; }
+.section-title { font-size: 1.35rem; font-weight: 650; letter-spacing: -0.03em; }
+.card h2 { font-size: 1.12rem; font-weight: 650; letter-spacing: -0.02em; }
+
+/* Huset ligger på ett eget kort med himmel bakom */
+.house-hero { margin: 0; border-radius: var(--r-card); overflow: hidden; box-shadow: var(--glass-edge);
+  background: linear-gradient(180deg, #a9c8ec 0%, #d6e6f6 62%, #eef3f8 100%); }
+.house-hero.night { background: radial-gradient(80% 70% at 82% 10%, #3b4c7c 0%, rgba(59, 76, 124, 0) 60%), linear-gradient(180deg, #1b2240 0%, #2a3358 60%, #39456b 100%); }
+.house-hero svg { max-height: 210px; }
+
+/* Statuspillren: vita, som i videons överblick */
+.chips-row { margin: -4px -16px 0; }
+.status-chip { background: #fff; box-shadow: var(--glass-edge); padding: 7px 14px 7px 7px; }
+.chip-label { color: var(--label-2); }
+
+/* Färgkorten för elen */
+.el-cards { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.mesh { position: relative; overflow: hidden; display: flex; flex-direction: column; align-items: flex-start; gap: 4px; min-height: 178px; padding: 16px 16px 14px;
+  border-radius: var(--r-card); color: #fff; text-align: left; isolation: isolate; transition: transform 0.12s;
+  box-shadow: 0 14px 30px -18px rgba(17, 17, 19, 0.45); }
+.mesh:active { transform: scale(0.97); }
+.mesh::after { content: ''; position: absolute; inset: 0; z-index: -1; opacity: 0.35; mix-blend-mode: overlay;
+  background: radial-gradient(60% 40% at 30% 18%, rgba(255, 255, 255, 0.9), transparent 70%); }
+.mesh.price.low { background:
+  radial-gradient(70% 60% at 92% 4%, #e3ff7a 0%, rgba(227, 255, 122, 0) 62%),
+  radial-gradient(90% 80% at 0% 100%, #075c2c 0%, rgba(7, 92, 44, 0) 62%),
+  linear-gradient(150deg, #34c759 0%, #17994a 100%); }
+.mesh.price.mid { color: #2b1d00; background:
+  radial-gradient(70% 60% at 92% 4%, #fff3a8 0%, rgba(255, 243, 168, 0) 62%),
+  radial-gradient(90% 80% at 0% 100%, #f07c00 0%, rgba(240, 124, 0, 0) 64%),
+  linear-gradient(150deg, #ffd23a 0%, #ffa51f 100%); }
+.mesh.price.high { background:
+  radial-gradient(70% 60% at 92% 4%, #ffc06b 0%, rgba(255, 192, 107, 0) 62%),
+  radial-gradient(90% 80% at 0% 100%, #6d0710 0%, rgba(109, 7, 16, 0) 64%),
+  linear-gradient(150deg, #ff4b2b 0%, #d0141f 100%); }
+.mesh.price.none { color: var(--label); background: #fff; }
+.mesh.power { background:
+  radial-gradient(80% 60% at 100% 0%, #4b4b5e 0%, rgba(75, 75, 94, 0) 62%),
+  radial-gradient(80% 70% at 0% 100%, #000 0%, rgba(0, 0, 0, 0) 60%),
+  linear-gradient(150deg, #2a2a31 0%, #141416 100%); }
+.mesh-top { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; width: 100%; }
+.mesh-label { font-size: 0.86rem; font-weight: 600; opacity: 0.9; white-space: nowrap; }
+.mesh-badge { font-size: 0.7rem; font-weight: 650; padding: 3px 8px; border-radius: 99px; background: rgba(255, 255, 255, 0.22); white-space: nowrap; }
+.mesh.price.mid .mesh-badge { background: rgba(255, 255, 255, 0.45); }
+.mesh-num { margin-top: auto; font-family: ui-rounded, 'SF Pro Rounded', -apple-system, system-ui, sans-serif; font-size: 3rem; font-weight: 500; letter-spacing: -0.05em; line-height: 1; font-variant-numeric: tabular-nums; }
+.mesh-num small { font-family: -apple-system, BlinkMacSystemFont, system-ui, sans-serif; font-size: 0.82rem; font-weight: 600; letter-spacing: -0.01em; margin-left: 4px; opacity: 0.78; }
+.mesh-foot { font-size: 0.8rem; opacity: 0.85; }
+.mesh-meter { display: grid; grid-template-columns: repeat(12, 1fr); gap: 3px; width: 100%; margin-top: 8px; }
+.mesh-meter i { height: 4px; border-radius: 2px; background: rgba(255, 255, 255, 0.18); }
+.mesh-meter i.on { background: #fff; }
+
+/* Idag: kostnaden stort och priset som höga piller */
+.usage { padding: 18px 18px 16px; }
+.usage-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
+.usage-head h2 { margin: 0; }
+.seg-pill { display: flex; gap: 2px; padding: 3px; border-radius: 99px; background: var(--glass-2); }
+.seg-pill button { padding: 6px 12px; border-radius: 99px; font-size: 0.8rem; font-weight: 600; color: var(--label-2); transition: background 0.2s, color 0.2s; }
+.seg-pill button.sel { background: var(--on); color: #fff; }
+.usage-big { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; margin: 16px 0 18px; text-align: left; }
+.usage-num { font-family: ui-rounded, 'SF Pro Rounded', -apple-system, system-ui, sans-serif; font-size: 3.1rem; font-weight: 500; letter-spacing: -0.05em; line-height: 1; font-variant-numeric: tabular-nums; }
+.usage-num small { font-family: -apple-system, BlinkMacSystemFont, system-ui, sans-serif; font-size: 1rem; font-weight: 600; color: var(--label-2); letter-spacing: -0.01em; margin-left: 6px; }
+.pills { display: flex; align-items: flex-end; gap: 3px; height: 128px; }
+.pill-col { flex: 1; height: 100%; display: flex; align-items: flex-end; min-width: 0; }
+.pill-bar { display: block; width: 100%; border-radius: 99px; background: #ededf1; box-shadow: inset 0 0 0 1px rgba(17, 17, 19, 0.03); transition: height 0.4s cubic-bezier(0.2, 0.9, 0.25, 1); }
+.pill-bar.mid { background: #ffe7a3; }
+.pill-bar.high { background: #ffc2b6; }
+.pill-col.past .pill-bar { opacity: 0.45; }
+.pill-col.now .pill-bar { background: var(--on); opacity: 1; }
+.pills-axis { display: flex; justify-content: space-between; margin-top: 8px; font-size: 0.72rem; color: var(--label-3); font-variant-numeric: tabular-nums; }
+.usage-legend { display: flex; flex-wrap: wrap; gap: 6px 16px; margin-top: 12px; font-size: 0.8rem; color: var(--label-2); }
+.usage-legend span { display: inline-flex; align-items: center; gap: 6px; }
+.usage-legend i { width: 8px; height: 8px; border-radius: 50%; }
+.usage-legend i.low { background: var(--green); }
+.usage-legend i.high { background: var(--red); }
+
+/* Lamporna */
+.lamps { padding: 16px 8px 8px; }
+.lamps-head { display: flex; align-items: center; gap: 12px; padding: 0 8px 8px; }
+.lamps-icon { flex: none; width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; background: var(--glass-2); }
+.lamps-title { flex: 1; min-width: 0; }
+.lamps-title h2 { margin: 0; }
+.pill-btn { flex: none; padding: 8px 14px; border-radius: 99px; background: var(--on); color: #fff; font-size: 0.84rem; font-weight: 600; transition: transform 0.1s; }
+.pill-btn:active { transform: scale(0.95); }
+.lamp-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
+.lamp { width: 100%; display: flex; align-items: center; gap: 12px; padding: 10px; border-radius: 20px; text-align: left; transition: background 0.2s, transform 0.1s; }
+.lamp:active { transform: scale(0.985); }
+.lamp:disabled { opacity: 0.6; }
+.lamp-icon { flex: none; width: 42px; height: 42px; border-radius: 50%; display: grid; place-items: center; background: var(--glass-2); color: var(--label-2); transition: background 0.2s, color 0.2s; }
+.lamp.on { background: #f7f7f9; }
+.lamp.on .lamp-icon { background: var(--on); color: #ffd04a; }
+.lamp-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+.lamp-name { font-weight: 600; font-size: 0.98rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lamp-sub { color: var(--label-2); font-size: 0.8rem; font-variant-numeric: tabular-nums; }
+.switch { flex: none; width: 50px; height: 30px; border-radius: 99px; background: var(--glass-3); padding: 3px; transition: background 0.2s; }
+.switch i { display: block; width: 24px; height: 24px; border-radius: 50%; background: #fff; box-shadow: 0 2px 5px rgba(17, 17, 19, 0.2); transition: transform 0.22s cubic-bezier(0.3, 0.9, 0.3, 1.2); }
+.lamp.on .switch { background: var(--on); }
+.lamp.on .switch i { transform: translateX(20px); }
+.lamps-more { display: flex; align-items: center; justify-content: center; gap: 4px; width: 100%; padding: 12px; margin-top: 4px; color: var(--label-2); font-size: 0.86rem; font-weight: 600; border-top: 0.5px solid var(--sep); }
+
+/* Mer längst ner på Hem */
+.more-toggle { display: flex; align-items: center; justify-content: center; gap: 6px; padding: 14px; border-radius: 99px; color: var(--label-2); font-size: 0.9rem; font-weight: 600; background: rgba(255, 255, 255, 0.6); }
+.more-toggle svg { transition: transform 0.2s; }
+.more-toggle.open svg { transform: rotate(180deg); }
+
+/* Scener i ljust: vita rutor, svarta när de körs */
+.scene { background: #fff; }
+.scene svg { background: var(--glass-2); }
+
+@media (min-width: 560px) {
+  .greet h1, .page-head h1 { font-size: 3.2rem; }
+  .mesh { min-height: 200px; }
+  .mesh-num { font-size: 3.6rem; }
+}
+
+/* Ljust tema för husets väder, Idag, rum, favoriter och kalender */
+.house-hero .hh-weather { text-shadow: none; color: #1d2a44; }
+.house-hero.night .hh-weather { color: #fff; text-shadow: 0 1px 8px rgba(0, 0, 0, 0.35); }
+.house-hero .hh-cond { color: rgba(29, 42, 68, 0.72); }
+.house-hero.night .hh-cond { color: rgba(255, 255, 255, 0.75); }
+.hh-price { color: #fff; }
+.hh-price-sub { color: rgba(255, 255, 255, 0.72); }
+.t2-skjuts { color: #7d5a00; background: rgba(255, 204, 0, 0.22); }
+.seg { background: #fff; }
+.seg button.sel { background: var(--on); color: #fff; }
+.fav-icon { background: #fff; }
+.mini-room { background: #fff; }
