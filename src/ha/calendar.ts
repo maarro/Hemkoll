@@ -141,7 +141,7 @@ export const isGym = (e: CalEvent) => /idrott|idh\b|tävlingsidrott|gympa/i.test
 /** Info-poster och nya bedömningar från skolan. */
 export const isInfo = (e: CalEvent) => /^(info|ny bedömning)\b/i.test(e.summary)
 /** Lektioner som inte är värda att visa: lunch, mentorstid, rast. */
-export const isFiller = (e: CalEvent) => /^(lunch|mat\b|mentorstid|rast|klasstid)/i.test(e.summary)
+export const isFiller = (e: CalEvent) => /^(lunch|mat\b|rast)/i.test(e.summary)
 export const FAMILY = 'Familjen'
 
 /** Vem en post gäller: namn i titeln, i "Gäller:" eller i kalenderns namn. */
