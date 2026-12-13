@@ -1,17 +1,27 @@
-import { BookOpen, Car, MapPin, Pencil, Plus, TriangleAlert } from 'lucide-react'
+import { BookOpen, Car, ChevronRight, Dumbbell, MapPin, Pencil, Plus, Settings2, TriangleAlert } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { Sheet } from '../components/Sheets'
+import { config } from '../config'
 import {
   calendarList,
+  cleanTitle,
   eventKey,
+  FAMILY,
   familyNames,
+  isFiller,
+  isGym,
+  isInfo,
   isSchoolCal,
   isSport,
+  isTimetable,
+  lessonTitle,
+  onDay,
+  personColor,
+  personOf,
   schoolTask,
   startMs,
   useEvents,
   useSkjuts,
-  whoFor,
   ymd,
   type CalInfo,
 } from '../ha/calendar'
@@ -26,15 +36,6 @@ const DAYS = 7
 const SCHOOL_DAYS = 14
 const TASK_ICON = { prov: Pencil, läxa: BookOpen, deadline: TriangleAlert } as const
 
-function dayTitle(d: Date) {
-  const today = new Date()
-  const diff = Math.round((new Date(ymd(d)).getTime() - new Date(ymd(today)).getTime()) / 86400_000)
-  if (diff === 0) return 'Idag'
-  if (diff === 1) return 'Imorgon'
-  const s = d.toLocaleDateString('sv-SE', { weekday: 'long' })
-  return s[0].toUpperCase() + s.slice(1)
-}
-const dateSub = (d: Date) => d.toLocaleDateString('sv-SE', { day: 'numeric', month: 'long' })
 const dueLabel = (due?: string) => {
   if (!due) return ''
   const d = new Date(due.length === 10 ? `${due}T00:00` : due)
@@ -44,7 +45,14 @@ const dueLabel = (due?: string) => {
   if (diff === 1) return 'Imorgon'
   return d.toLocaleDateString('sv-SE', { weekday: 'short', day: 'numeric', month: 'short' })
 }
+const weekdayShort = (d: Date) => d.toLocaleDateString('sv-SE', { weekday: 'short' }).replace('.', '')
 
+type Mode = 'viktigt' | 'schema'
+
+/**
+ * Kalendern: filtrera på person, välj dag i remsan och växla mellan
+ * Viktigt (allt utom vanliga lektioner) och Schema (lektioner sida vid sida per barn).
+ */
 export function Calendar() {
   const { entities, status } = useHass()
   const { toast } = useUi()
@@ -58,7 +66,11 @@ export function Calendar() {
       return []
     }
   })
+  const [who, setWho] = useState<string>('Alla')
+  const [mode, setMode] = useState<Mode>('viktigt')
+  const [dayIdx, setDayIdx] = useState(0)
   const [adding, setAdding] = useState(false)
+  const [settings, setSettings] = useState(false)
   const [pick, setPick] = useState<CalEvent | null>(null)
 
   useEffect(() => {
@@ -70,10 +82,8 @@ export function Calendar() {
   }, [hidden])
 
   const calOf = (id: string) => cals.find((c) => c.id === id)
-  const shown = events.filter((e) => !hidden.includes(e.calendar))
-  const schoolTasks = shown
-    .filter((e) => isSchoolCal(calOf(e.calendar)) && schoolTask(e))
-    .sort((a, b) => startMs(a) - startMs(b))
+  const people = [...config.family.map((p) => p.name), FAMILY]
+  const shown = events.filter((e) => !hidden.includes(e.calendar) && (who === 'Alla' || personOf(e, calOf(e.calendar)) === who))
 
   if (!cals.length && status === 'connected')
     return (
@@ -92,37 +102,78 @@ export function Calendar() {
     d.setDate(d.getDate() + i)
     return d
   })
+  const day = days[dayIdx]
+  const key = ymd(day)
+  const lesson = (e: CalEvent) => isTimetable(calOf(e.calendar))
+  const important = (e: CalEvent) =>
+    !isInfo(e) && (lesson(e) ? isGym(e) : true) && (!!schoolTask(e) || isSport(e, calOf(e.calendar)) || /konf|läger|match|cup/i.test(`${e.summary} ${calOf(e.calendar)?.name}`))
+  const dotFor = (d: Date) => shown.some((e) => onDay(e, ymd(d)) && important(e))
+
+  const schoolTasks = shown.filter((e) => isSchoolCal(calOf(e.calendar)) && schoolTask(e)).sort((a, b) => startMs(a) - startMs(b))
+  const dayEvents = shown.filter((e) => onDay(e, key)).sort((a, b) => (a.allDay ? -1 : b.allDay ? 1 : startMs(a) - startMs(b)))
 
   return (
     <div className="stack">
       <div className="cal-bar">
-        <div className="cal-filters" role="list" aria-label="Kalendrar">
-          {cals.map((c) => {
-            const off = hidden.includes(c.id)
-            return (
-              <button
-                key={c.id}
-                role="listitem"
-                className={`cal-filter ${off ? 'off' : ''}`}
-                aria-pressed={!off}
-                onClick={() => setHidden((h) => (off ? h.filter((x) => x !== c.id) : [...h, c.id]))}
-              >
-                <i style={{ background: c.color }} />
-                {c.name}
-              </button>
-            )
-          })}
+        <div className="seg" role="tablist" aria-label="Person">
+          {['Alla', ...people].map((p) => (
+            <button
+              key={p}
+              role="tab"
+              aria-selected={who === p}
+              className={who === p ? 'sel' : ''}
+              onClick={() => setWho(p)}
+              style={who === p && p !== 'Alla' ? { background: personColor(p), color: '#10131c' } : undefined}
+            >
+              {p}
+            </button>
+          ))}
         </div>
+        <button className="icon-btn" onClick={() => setSettings(true)} aria-label="Välj kalendrar">
+          <Settings2 size={18} aria-hidden />
+        </button>
         {cals.some((c) => c.writable) && (
-          <button className="btn small primary" onClick={() => setAdding(true)}>
-            <Plus size={16} strokeWidth={2.4} aria-hidden /> Händelse
+          <button className="icon-btn primary" onClick={() => setAdding(true)} aria-label="Ny händelse">
+            <Plus size={18} strokeWidth={2.4} aria-hidden />
           </button>
         )}
       </div>
 
-      {schoolTasks.length > 0 && (
+      <div className="daystrip" role="tablist" aria-label="Dag">
+        {days.map((d, i) => (
+          <button key={i} role="tab" aria-selected={i === dayIdx} className={`daychip ${i === dayIdx ? 'sel' : ''}`} onClick={() => setDayIdx(i)}>
+            <span className="daychip-wd">{i === 0 ? 'Idag' : weekdayShort(d)}</span>
+            <span className="daychip-n">{d.getDate()}</span>
+            <span className={`daychip-dot ${dotFor(d) ? 'on' : ''}`} />
+          </button>
+        ))}
+      </div>
+
+      <div className="seg wide" role="tablist" aria-label="Visning">
+        <button role="tab" aria-selected={mode === 'viktigt'} className={mode === 'viktigt' ? 'sel' : ''} onClick={() => setMode('viktigt')}>
+          Viktigt
+        </button>
+        <button role="tab" aria-selected={mode === 'schema'} className={mode === 'schema' ? 'sel' : ''} onClick={() => setMode('schema')}>
+          Schema
+        </button>
+      </div>
+
+      {!loaded && <p className="empty">Hämtar kalendrarna…</p>}
+
+      {loaded && mode === 'viktigt' && (
+        <ImportantDay
+          events={dayEvents}
+          calOf={calOf}
+          skjuts={skjuts}
+          onPickDriver={setPick}
+          onSchema={() => setMode('schema')}
+        />
+      )}
+      {loaded && mode === 'schema' && <ScheduleDay events={dayEvents.filter(lesson)} calOf={calOf} who={who} />}
+
+      {mode === 'viktigt' && schoolTasks.length > 0 && (
         <section className="card">
-          <h2>Skolan</h2>
+          <h2>Prov och läxor</h2>
           <ul className="tasks">
             {schoolTasks.map((t) => {
               const kind = schoolTask(t)!
@@ -135,7 +186,7 @@ export function Calendar() {
                     <Icon size={14} strokeWidth={2.2} />
                   </span>
                   <div className="task-text">
-                    <span className="task-title">{t.summary}</span>
+                    <span className="task-title">{cleanTitle(t.summary)}</span>
                     {detail && <span className="muted small task-detail">{detail}</span>}
                   </div>
                   {label && <span className={`task-due ${label === 'Idag' || label === 'Imorgon' ? 'soon' : ''}`}>{label}</span>}
@@ -146,67 +197,27 @@ export function Calendar() {
         </section>
       )}
 
-      {!loaded && <p className="empty">Hämtar kalendrarna…</p>}
-
-      {loaded &&
-        days.map((d) => {
-          const key = ymd(d)
-          const list = shown
-            .filter((e) => (e.allDay ? e.start <= key && (e.end ? e.end > key : e.start === key) : ymd(new Date(e.start)) === key))
-            .sort((a, b) => (a.allDay ? -1 : b.allDay ? 1 : startMs(a) - startMs(b)))
-          return (
-            <section key={key} className="cal-day">
-              <h3>
-                {dayTitle(d)} <span>{dateSub(d)}</span>
-              </h3>
-              {list.length === 0 ? (
-                <p className="cal-empty">Inget inplanerat</p>
-              ) : (
-                <ul className="cal-events">
-                  {list.map((e) => {
-                    const cal = calOf(e.calendar)
-                    const sport = skjuts.enabled && !e.allDay && isSport(e, cal) && startMs(e) > Date.now() - 3600_000
-                    const driver = sport ? skjuts.who(e) : undefined
-                    const person = whoFor(e)
-                    return (
-                      <li key={eventKey(e)} className="cal-event">
-                        <span className="cal-time">
-                          {e.allDay ? (
-                            'Heldag'
-                          ) : (
-                            <>
-                              {hhmm(e.start)}
-                              {e.end && <small>{hhmm(e.end)}</small>}
-                            </>
-                          )}
-                        </span>
-                        <span className="cal-stripe" style={{ background: cal?.color ?? '#888' }} />
-                        <div className="cal-body">
-                          <span className="cal-title">{e.summary}</span>
-                          <span className="cal-meta">
-                            {cal && <span>{cal.name}</span>}
-                            {person && <span>Gäller {person}</span>}
-                            {e.location && (
-                              <span className="cal-loc">
-                                <MapPin size={12} aria-hidden /> {e.location}
-                              </span>
-                            )}
-                          </span>
-                          {sport && (
-                            <button className={`skjuts ${driver ? 'set' : 'missing'}`} onClick={() => setPick(e)}>
-                              <Car size={14} aria-hidden /> {driver ? `${driver} skjutsar` : 'Vem skjutsar?'}
-                            </button>
-                          )}
-                        </div>
-                      </li>
-                    )
-                  })}
-                </ul>
-              )}
-            </section>
-          )
-        })}
-
+      {settings && (
+        <Sheet title="Kalendrar" sub="Välj vilka som syns" onClose={() => setSettings(false)}>
+          <div className="cal-filters" role="list">
+            {cals.map((c) => {
+              const off = hidden.includes(c.id)
+              return (
+                <button
+                  key={c.id}
+                  role="listitem"
+                  className={`cal-filter ${off ? 'off' : ''}`}
+                  aria-pressed={!off}
+                  onClick={() => setHidden((h) => (off ? h.filter((x) => x !== c.id) : [...h, c.id]))}
+                >
+                  <i style={{ background: c.color }} />
+                  {c.name}
+                </button>
+              )
+            })}
+          </div>
+        </Sheet>
+      )}
       {adding && (
         <AddEvent
           cals={cals.filter((c) => c.writable)}
@@ -230,6 +241,146 @@ export function Calendar() {
           }}
         />
       )}
+    </div>
+  )
+}
+
+/** Viktigt: allt utom vanliga lektioner. Lektionerna blir en sammanfattning per barn, info en hopfälld rad. */
+function ImportantDay({
+  events,
+  calOf,
+  skjuts,
+  onPickDriver,
+  onSchema,
+}: {
+  events: CalEvent[]
+  calOf: (id: string) => CalInfo | undefined
+  skjuts: ReturnType<typeof useSkjuts>
+  onPickDriver: (e: CalEvent) => void
+  onSchema: () => void
+}) {
+  const info = events.filter(isInfo)
+  const lessons = events.filter((e) => isTimetable(calOf(e.calendar)) && !isFiller(e))
+  const main = events.filter((e) => !isInfo(e) && (!isTimetable(calOf(e.calendar)) || isGym(e)))
+  // Skoldagen per barn: första och sista lektionen
+  const school = config.family
+    .map((p) => {
+      const l = lessons.filter((e) => personOf(e, calOf(e.calendar)) === p.name && !e.allDay)
+      if (!l.length) return null
+      const first = Math.min(...l.map(startMs))
+      const last = Math.max(...l.map((e) => (e.end ? new Date(e.end).getTime() : startMs(e))))
+      return { name: p.name, from: hhmm(first), to: hhmm(last), n: l.length }
+    })
+    .filter((x): x is NonNullable<typeof x> => !!x)
+
+  if (!main.length && !school.length && !info.length) return <p className="cal-empty">Inget inplanerat</p>
+
+  return (
+    <section className="cal-day">
+      <ul className="cal-events">
+        {school.map((s) => (
+          <li key={`school-${s.name}`} className="cal-event school" onClick={onSchema}>
+            <span className="cal-time">
+              {s.from}
+              <small>{s.to}</small>
+            </span>
+            <span className="cal-stripe" style={{ background: personColor(s.name) }} />
+            <div className="cal-body">
+              <span className="cal-title">Skola</span>
+              <span className="cal-meta">
+                <span>{s.name}</span>
+                <span>{s.n} lektioner</span>
+              </span>
+            </div>
+            <ChevronRight size={16} className="cal-chev" aria-hidden />
+          </li>
+        ))}
+        {main.map((e) => {
+          const cal = calOf(e.calendar)
+          const person = personOf(e, cal)
+          const gym = isTimetable(cal) && isGym(e)
+          const sport = skjuts.enabled && !e.allDay && !gym && isSport(e, cal) && startMs(e) > Date.now() - 3600_000
+          const driver = sport ? skjuts.who(e) : undefined
+          return (
+            <li key={eventKey(e)} className="cal-event">
+              <span className="cal-time">
+                {e.allDay ? (
+                  'Heldag'
+                ) : (
+                  <>
+                    {hhmm(e.start)}
+                    {e.end && <small>{hhmm(e.end)}</small>}
+                  </>
+                )}
+              </span>
+              <span className="cal-stripe" style={{ background: personColor(person) }} />
+              <div className="cal-body">
+                <span className="cal-title">
+                  {gym && <Dumbbell size={14} aria-hidden />} {gym ? `${lessonTitle(e.summary)} – idrottskläder` : cleanTitle(e.summary)}
+                </span>
+                <span className="cal-meta">
+                  <span>{person}</span>
+                  {e.location && !gym && (
+                    <span className="cal-loc">
+                      <MapPin size={12} aria-hidden /> {e.location}
+                    </span>
+                  )}
+                </span>
+                {sport && (
+                  <button className={`skjuts ${driver ? 'set' : 'missing'}`} onClick={() => onPickDriver(e)}>
+                    <Car size={14} aria-hidden /> {driver ? `${driver} skjutsar` : 'Vem skjutsar?'}
+                  </button>
+                )}
+              </div>
+            </li>
+          )
+        })}
+      </ul>
+      {info.length > 0 && (
+        <details className="cal-info">
+          <summary>
+            {info.length} {info.length === 1 ? 'meddelande' : 'meddelanden'} från skolan
+          </summary>
+          <ul>
+            {info.map((e) => (
+              <li key={eventKey(e)}>
+                <span className="cal-dot" style={{ background: personColor(personOf(e, calOf(e.calendar))) }} />
+                <div>
+                  <span className="cal-info-title">{cleanTitle(e.summary).replace(/^info:\s*/i, '')}</span>
+                  {e.description && <span className="muted small">{e.description.split('\n\nKälla:')[0]}</span>}
+                </div>
+              </li>
+            ))}
+          </ul>
+        </details>
+      )}
+    </section>
+  )
+}
+
+/** Schema: lektionerna sida vid sida, en kolumn per barn. */
+function ScheduleDay({ events, calOf, who }: { events: CalEvent[]; calOf: (id: string) => CalInfo | undefined; who: string }) {
+  const cols = config.family
+    .filter((p) => who === 'Alla' || who === p.name)
+    .map((p) => ({ p, list: events.filter((e) => personOf(e, calOf(e.calendar)) === p.name && !e.allDay && !isFiller(e)).sort((a, b) => startMs(a) - startMs(b)) }))
+  if (!cols.some((c) => c.list.length)) return <p className="cal-empty">Inga lektioner den här dagen</p>
+  return (
+    <div className="sched" style={{ gridTemplateColumns: `repeat(${cols.length}, minmax(0, 1fr))` }}>
+      {cols.map(({ p, list }) => (
+        <section key={p.name} className="sched-col">
+          <h3 style={{ color: p.color }}>{p.name}</h3>
+          {list.length === 0 && <p className="cal-empty">Ledig</p>}
+          {list.map((e) => (
+            <div key={eventKey(e)} className={`sched-item ${isGym(e) ? 'gym' : ''}`} style={{ ['--c' as string]: p.color }}>
+              <span className="sched-time">
+                {hhmm(e.start)}–{e.end ? hhmm(e.end) : ''}
+              </span>
+              <span className="sched-title">{lessonTitle(e.summary)}</span>
+              {e.location && <span className="sched-room">{e.location.split(',')[0]}</span>}
+            </div>
+          ))}
+        </section>
+      ))}
     </div>
   )
 }

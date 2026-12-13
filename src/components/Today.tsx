@@ -1,30 +1,11 @@
 import { Car, ChevronRight, CloudRain, Dumbbell, Trash2, Users } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { config } from '../config'
-import { calendarList, eventKey, isSport, startMs, useEvents, useSkjuts, whoFor, ymd, type CalInfo } from '../ha/calendar'
+import { calendarList, cleanTitle as clean, eventKey, FAMILY, isGym, isInfo, isSport, isTimetable, onDay, personOf, startMs, useEvents, useSkjuts, ymd } from '../ha/calendar'
 import { useHass } from '../ha/HassProvider'
 import { wastePickups, weather } from '../ha/selectors'
-import type { CalEvent, ForecastHour } from '../ha/types'
+import type { ForecastHour } from '../ha/types'
 import { hhmm } from '../ha/usePrices'
-
-/** Lektionsscheman (t.ex. "Schema Gry" från Skola24). Där visas bara idrott på Hem. */
-const isTimetable = (cal?: CalInfo) => !!cal && /schema|skola24/i.test(`${cal.name} ${cal.id}`)
-const isGym = (e: CalEvent) => /idrott|idh\b|tävlingsidrott|gympa/i.test(e.summary)
-const isInfo = (e: CalEvent) => /^(info|ny bedömning)\b/i.test(e.summary)
-const FAMILY = 'Familjen'
-
-const onDay = (e: CalEvent, key: string) =>
-  e.allDay ? e.start <= key && (e.end ? e.end > key : e.start === key) : ymd(new Date(e.start)) === key
-
-/** Vem en post gäller: namn i titeln, i "Gäller:" eller i kalenderns namn. */
-function personOf(e: CalEvent, cal?: CalInfo) {
-  const hay = `${e.summary} ${whoFor(e) ?? ''} ${cal?.name ?? ''}`
-  return config.family.find((p) => new RegExp(`(^|[^\\p{L}])${p.name}([^\\p{L}]|$)`, 'u').test(hay))?.name ?? FAMILY
-}
-
-/** Kortare titel: ta bort "(Lo, 12ANK:A)" och liknande som redan syns på raden. */
-const NAMES = config.family.map((p) => p.name).join('|')
-const clean = (s: string) => (NAMES ? s.replace(new RegExp(`\\s*\\([^)]*(?:${NAMES})[^)]*\\)\\s*$`, 'u'), '').trim() : s)
 
 /** Prognosen per timme för vädret i HA, laddas om varje halvtimme. */
 function useForecast() {

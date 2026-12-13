@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
+import { config } from '../config'
 import { useHass } from './HassProvider'
 import { calendars, domainOf, nameOf, persons } from './selectors'
 import type { CalEvent, HassEntities, TodoItem } from './types'
@@ -131,3 +132,31 @@ export function useSkjuts() {
   }
   return { enabled: !!list, who, set }
 }
+
+
+/** Lektionsscheman (t.ex. "Schema Gry" från Skola24). */
+export const isTimetable = (cal?: CalInfo) => !!cal && /schema|skola24/i.test(`${cal.name} ${cal.id}`)
+/** Idrottslektion. */
+export const isGym = (e: CalEvent) => /idrott|idh\b|tävlingsidrott|gympa/i.test(e.summary)
+/** Info-poster och nya bedömningar från skolan. */
+export const isInfo = (e: CalEvent) => /^(info|ny bedömning)\b/i.test(e.summary)
+/** Lektioner som inte är värda att visa: lunch, mentorstid, rast. */
+export const isFiller = (e: CalEvent) => /^(lunch|mat\b|mentorstid|rast|klasstid)/i.test(e.summary)
+export const FAMILY = 'Familjen'
+
+/** Vem en post gäller: namn i titeln, i "Gäller:" eller i kalenderns namn. */
+export function personOf(e: CalEvent, cal?: CalInfo) {
+  const hay = `${e.summary} ${whoFor(e) ?? ''} ${cal?.name ?? ''}`
+  return config.family.find((p) => new RegExp(`(^|[^\\p{L}])${p.name}([^\\p{L}]|$)`, 'u').test(hay))?.name ?? FAMILY
+}
+export const personColor = (name: string) => config.family.find((p) => p.name === name)?.color ?? '#8e8e93'
+
+const NAMES = config.family.map((p) => p.name).join('|')
+/** Kortare titel: ta bort "(Lo, 12ANK:A)" och liknande som redan syns. */
+export const cleanTitle = (s: string) => (NAMES ? s.replace(new RegExp(`\\s*\\([^)]*(?:${NAMES})[^)]*\\)\\s*$`, 'u'), '').trim() : s)
+/** Lektionsnamn utan nivå: "Engelska, Nivå 1" → "Engelska". */
+export const lessonTitle = (s: string) => cleanTitle(s).replace(/,\s*nivå\s*\w+$/i, '').trim()
+
+/** Gäller posten en viss dag (YYYY-MM-DD)? */
+export const onDay = (e: CalEvent, key: string) =>
+  e.allDay ? e.start <= key && (e.end ? e.end > key : e.start === key) : ymd(new Date(e.start)) === key

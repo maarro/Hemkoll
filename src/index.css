@@ -690,3 +690,44 @@ button.card { width: 100%; text-align: left; }
 .fav.warn .fav-icon { background: var(--red); color: #fff; }
 .fav.armed .fav-icon { background: var(--green); color: #fff; }
 .fav.gone { opacity: 0.4; }
+
+/* --- Kalender: person, dag och läge --- */
+.seg { flex: 1; display: flex; gap: 4px; padding: 3px; border-radius: 99px; background: var(--glass); box-shadow: var(--glass-edge); overflow-x: auto; scrollbar-width: none; }
+.seg::-webkit-scrollbar { display: none; }
+.seg button { flex: 1; white-space: nowrap; padding: 7px 12px; border-radius: 99px; font-size: 0.85rem; font-weight: 600; color: var(--label-2); transition: background 0.2s, color 0.2s; }
+.seg button.sel { background: var(--glass-3); color: var(--label); }
+.seg.wide { flex: none; }
+.icon-btn.primary { background: var(--orange); color: #fff; flex: none; }
+.cal-bar .icon-btn { flex: none; }
+.daystrip { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; }
+.daychip { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 7px 0 6px; border-radius: 16px; color: var(--label-2); transition: background 0.2s; }
+.daychip-wd { font-size: 0.7rem; font-weight: 600; text-transform: capitalize; }
+.daychip-n { font-size: 1.05rem; font-weight: 700; color: var(--label); font-variant-numeric: tabular-nums; }
+.daychip-dot { width: 5px; height: 5px; border-radius: 50%; }
+.daychip-dot.on { background: var(--orange); }
+.daychip.sel { background: var(--on); color: var(--on-label-2); }
+.daychip.sel .daychip-n { color: var(--on-label); }
+.cal-event.school { grid-template-columns: 52px 4px 1fr auto; cursor: pointer; align-items: center; }
+.cal-chev { color: var(--label-3); }
+.cal-title svg { vertical-align: -2px; color: var(--label-2); }
+.cal-info { margin-top: 8px; border-radius: 16px; background: var(--glass); box-shadow: var(--glass-edge); padding: 10px 14px; }
+.cal-info summary { cursor: pointer; color: var(--label-2); font-size: 0.88rem; font-weight: 600; list-style: none; }
+.cal-info summary::-webkit-details-marker { display: none; }
+.cal-info summary::before { content: '›'; display: inline-block; margin-right: 8px; transition: transform 0.15s; }
+.cal-info[open] summary::before { transform: rotate(90deg); }
+.cal-info ul { list-style: none; margin: 10px 0 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+.cal-info li { display: flex; gap: 10px; align-items: flex-start; }
+.cal-info li > div { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.cal-info-title { font-weight: 600; font-size: 0.9rem; }
+.cal-dot { flex: none; width: 8px; height: 8px; border-radius: 50%; margin-top: 6px; }
+.sheet .cal-filters { flex-wrap: wrap; overflow: visible; }
+
+/* --- Schema sida vid sida --- */
+.sched { display: grid; gap: 10px; }
+.sched-col { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.sched-col h3 { font-size: 1rem; font-weight: 700; margin: 0 2px 2px; }
+.sched-item { display: flex; flex-direction: column; gap: 1px; padding: 8px 10px; border-radius: 12px; background: color-mix(in srgb, var(--c) 16%, rgba(255, 255, 255, 0.05)); box-shadow: inset 3px 0 0 var(--c); min-width: 0; }
+.sched-item.gym { background: color-mix(in srgb, var(--c) 34%, rgba(255, 255, 255, 0.05)); }
+.sched-time { font-size: 0.72rem; color: var(--label-2); font-variant-numeric: tabular-nums; }
+.sched-title { font-weight: 600; font-size: 0.88rem; line-height: 1.2; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sched-room { font-size: 0.72rem; color: var(--label-3); }
