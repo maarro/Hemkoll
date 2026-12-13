@@ -8,7 +8,7 @@ triggers:
   - trigger: calendar
     event: start
     offset: "-00:45:00"
-    entity_id: calendar.gry_damjunior
+    entity_id: calendar.gry_innebandy
   - trigger: calendar
     event: start
     offset: "-00:45:00"
