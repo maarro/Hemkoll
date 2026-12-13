@@ -6,7 +6,7 @@ import { FavRow } from '../components/EntityTile'
 import { ApplianceCards, BambuCard, BathroomCard } from '../components/HomeCards'
 import { RoomStrip } from '../components/RoomStrip'
 import { Scenes } from '../components/Scenes'
-import { Today } from '../components/Today'
+import { DayGlance } from '../components/DayGlance'
 import { HouseHero } from '../components/HouseHero'
 import { ElCards, LampList, PriceDay } from '../components/Dash'
 import { useFavorites } from '../ui/favorites'
@@ -15,7 +15,7 @@ const MORE_KEY = 'hemkoll.home.more'
 
 /**
  * Hem: huset, elen och lamporna först, eftersom det är det som används mest.
- * Idag, rummen, favoriterna, scenerna och resten ligger under Mer längst ner.
+ * Dagen i korthet under lamporna. Rummen, favoriterna, scenerna och resten ligger under Mer längst ner.
  * Larm, lås och kameror finns under Trygghet.
  */
 export function Home({
@@ -52,15 +52,15 @@ export function Home({
       <HouseHero showPrice={false} />
       <ElCards onOpen={goEnergy} />
       <LampList onAll={goRooms} />
+      <DayGlance goCalendar={goCalendar} />
       <PriceDay onOpen={goEnergy} />
       <Alerts />
       <button className={`more-toggle ${more ? 'open' : ''}`} onClick={flip} aria-expanded={more}>
-        {more ? 'Visa mindre' : 'Mer: idag, rum, favoriter och scener'}
+        {more ? 'Visa mindre' : 'Mer: rum, favoriter och scener'}
         <ChevronDown size={18} aria-hidden />
       </button>
       {more && (
         <>
-          <Today goCalendar={goCalendar} />
           <RoomStrip openRoom={openRoom} />
           <section>
             <h2 className="section-title">Favoriter</h2>

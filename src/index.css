@@ -916,3 +916,22 @@ button.card { width: 100%; text-align: left; }
 .seg button.sel { background: var(--on); color: #fff; }
 .fav-icon { background: #fff; }
 .mini-room { background: #fff; }
+
+/* --- Dagen i korthet på Hem --- */
+.glance { padding: 16px 18px 14px; }
+.glance-head { display: flex; justify-content: space-between; align-items: center; width: 100%; text-align: left; margin-bottom: 10px; color: var(--label-3); }
+.glance-head h2 { margin: 0; color: var(--label); }
+.glance-date { display: block; }
+.glance-date::first-letter { text-transform: uppercase; }
+.glance-empty { font-size: 0.92rem; }
+.glance-person { display: flex; gap: 12px; align-items: flex-start; padding: 8px 0; }
+.glance-person + .glance-person { border-top: 0.5px solid var(--sep); }
+.glance-avatar { flex: none; width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; font-weight: 700; font-size: 0.85rem; color: #fff; background: var(--on); }
+.glance-person ul { list-style: none; margin: 0; padding: 4px 0 0; display: flex; flex-direction: column; gap: 7px; flex: 1; min-width: 0; }
+.glance-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; font-size: 0.93rem; }
+.glance-time { flex: none; min-width: 44px; display: inline-flex; color: var(--label-2); font-variant-numeric: tabular-nums; font-size: 0.86rem; }
+.glance-text { flex: 1 1 auto; font-weight: 500; overflow-wrap: anywhere; }
+.glance-row.school .glance-text { font-weight: 600; }
+.glance-row.info .glance-time { color: #c26a00; }
+.glance-row.info .glance-text { color: #7a4300; }
+.glance-row .t2-skjuts { margin-left: 54px; }

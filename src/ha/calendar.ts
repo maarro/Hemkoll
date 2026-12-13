@@ -146,8 +146,9 @@ export const FAMILY = 'Familjen'
 
 /** Vem en post gäller: namn i titeln, i "Gäller:" eller i kalenderns namn. */
 export function personOf(e: CalEvent, cal?: CalInfo) {
-  const hay = `${e.summary} ${whoFor(e) ?? ''} ${cal?.name ?? ''}`
-  return config.family.find((p) => new RegExp(`(^|[^\\p{L}])${p.name}([^\\p{L}]|$)`, 'u').test(hay))?.name ?? FAMILY
+  // Titeln och "Gäller:" först, kalenderns namn sist (en kalender kan gälla flera barn)
+  const find = (hay: string) => config.family.find((p) => new RegExp(`(^|[^\\p{L}])${p.name}([^\\p{L}]|$)`, 'u').test(hay))?.name
+  return find(`${e.summary} ${whoFor(e) ?? ''}`) ?? find(cal?.name ?? '') ?? FAMILY
 }
 export const personColor = (name: string) => config.family.find((p) => p.name === name)?.color ?? '#8e8e93'
 
