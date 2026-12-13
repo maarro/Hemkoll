@@ -1,13 +1,18 @@
 # Automation: Påminnelse till den som skjutsar
 # 45 minuter innan en träning eller match får den som valts i Hemkoll ("Vem skjutsar?") en notis.
-# ÄNDRA: calendar.sportadmin och telefonerna i "telefoner".
+# ÄNDRA: lagkalendrarna under triggers (en trigger per lag, så som de heter i HA efter att du
+# lagt till dem med Fjärrkalender/Remote Calendar) och telefonerna i "telefoner".
 alias: Påminnelse till den som skjutsar
 mode: queued
 triggers:
   - trigger: calendar
     event: start
     offset: "-00:45:00"
-    entity_id: calendar.sportadmin
+    entity_id: calendar.gry_damjunior
+  - trigger: calendar
+    event: start
+    offset: "-00:45:00"
+    entity_id: calendar.lo_tvaaker
 actions:
   - action: todo.get_items
     target:
@@ -15,7 +20,7 @@ actions:
     response_variable: lista
   - variables:
       ev: "{{ trigger.calendar_event }}"
-      nyckel: "{{ ev.calendar | default('calendar.sportadmin') }}|{{ ev.start }}|{{ ev.summary }}"
+      nyckel: "{{ trigger.entity_id }}|{{ ev.start }}|{{ ev.summary }}"
       rader: "{{ lista['todo.hemkoll_skjuts']['items'] | default([]) }}"
       vem: >
         {% set ns = namespace(v='') %}

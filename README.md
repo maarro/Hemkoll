@@ -102,6 +102,15 @@ homeassistant/packages ← automationer att lägga i HA
   `config.hidden` eller använd en Shelly Plug PM (har ingen strömbrytare).
 - Tibber har kvartspriser, och grafen hanterar både 15- och 60-minutersintervall.
 
+## Kalendern
+
+Kalenderfliken visar alla `calendar.*` i Home Assistant, en färg per kalender. Lägg in källorna i HA så dyker de upp här:
+
+- **Skolan (Unikum):** Claude läser Unikum-mejlen varje kväll och lägger in prov, läxor och information i Google-kalendern
+  *Skola Gry Lo*. Den läggs in i HA med Fjärrkalender (Remote Calendar) och kalenderns *hemliga iCal-adress*.
+- **Lagen (SportAdmin):** varje lags kalenderlänk läggs in med Fjärrkalender. Träningar och matcher får "Vem skjutsar?".
+- **Påminnelse till den som skjutsar:** `homeassistant/sport/automation_skjuts_paminnelse.yaml`, en trigger per lagkalender.
+
 ## Smarta tillägg
 - **Idag**: familjekalendern (alla `calendar.*`) och nästa sophämtning (sensor med "sop", "avfall" eller "tömning" i namnet).
 - **Kvällsrutin**: från kl 22 (`eveningFrom` i config) föreslås God natt om dörren är olåst eller larmet av.
