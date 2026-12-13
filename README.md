@@ -112,7 +112,7 @@ Kalenderfliken visar alla `calendar.*` i Home Assistant, en färg per kalender. 
 - **Lektionsschema (Skola24):** `homeassistant/packages/hemkoll_skola24.yaml` + `homeassistant/skola24/skola24_ics.py`
   hämtar ett öppet klassschema varje natt till en .ics-fil som läggs in med Fjärrkalender. Kalendrar med "Schema"
   i namnet visas bara i kalenderfliken, inte i dagsvyn på Hem. Scheman som kräver inloggning läggs in för hand.
-- **Notis kvällen innan:** `homeassistant/notiser/4_automation_imorgon.yaml`, kl 19 med morgondagens poster.
+- **Notis kvällen innan:** `homeassistant/packages/hemkoll_kalender.yaml`, kl 19 med morgondagens poster från alla kalendrar (utom lektionsscheman).
 - **Påminnelse till den som skjutsar:** `homeassistant/sport/automation_skjuts_paminnelse.yaml`, en trigger per lagkalender.
 
 ## Smarta tillägg

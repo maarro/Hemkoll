@@ -1,0 +1,76 @@
+# Hemkoll – kalendernotiser
+# Lägg filen i /config/packages/ och starta om Home Assistant.
+#
+# "Imorgon": kl 19 varje kväll en notis med morgondagens prov, läxor, sista dagar,
+# konfa och träningar. Info-poster, "Ny bedömning" och lektionsscheman tas inte med.
+# Inget imorgon = ingen notis. Kalendrar som inte finns hoppas över.
+# Test: Automatiseringar → "Hemkoll: imorgon" → ⋮ → Kör åtgärder.
+
+script:
+  hemkoll_kalender_notis:
+    alias: "Hemkoll: kalendernotis till familjen"
+    mode: queued
+    fields:
+      titel:
+        description: Rubrik
+      meddelande:
+        description: Text
+    sequence:
+      # ÄNDRA/LÄGG TILL telefoner här (Verktyg → Åtgärder, sök "mobile_app")
+      - action: notify.mobile_app_marcus_iphone
+        continue_on_error: true
+        data:
+          title: "{{ titel }}"
+          message: "{{ meddelande }}"
+      - action: notify.mobile_app_saras_iphone
+        continue_on_error: true
+        data:
+          title: "{{ titel }}"
+          message: "{{ meddelande }}"
+
+automation:
+  - id: hemkoll_imorgon
+    alias: "Hemkoll: imorgon"
+    description: Notis kl 19 med morgondagens skol-, konfa- och sporthändelser.
+    mode: single
+    triggers:
+      - trigger: time
+        at: "19:00:00"
+    actions:
+      - variables:
+          kalendrar: >
+            {{ states.calendar | map(attribute='entity_id')
+               | reject('search', 'schema|skola24|helgdag|veckonummer|holiday|weeknum')
+               | list }}
+          start: "{{ (today_at('00:00') + timedelta(days=1)).isoformat() }}"
+          slut: "{{ (today_at('00:00') + timedelta(days=2)).isoformat() }}"
+      - condition: template
+        value_template: "{{ kalendrar | length > 0 }}"
+      - action: calendar.get_events
+        target:
+          entity_id: "{{ kalendrar }}"
+        data:
+          start_date_time: "{{ start }}"
+          end_date_time: "{{ slut }}"
+        response_variable: svar
+      - variables:
+          rader: >
+            {% set ns = namespace(heldag=[], tid=[]) %}
+            {% for kal, data in svar.items() %}
+              {% for e in data.events %}
+                {% if not (e.summary | regex_search('^(Info|Ny bedömning)', ignorecase=True)) %}
+                  {% if 'T' in e.start %}
+                    {% set ns.tid = ns.tid + [(as_datetime(e.start) | as_local).strftime('%H:%M') ~ ' ' ~ e.summary] %}
+                  {% else %}
+                    {% set ns.heldag = ns.heldag + ['• ' ~ e.summary] %}
+                  {% endif %}
+                {% endif %}
+              {% endfor %}
+            {% endfor %}
+            {{ ns.heldag + (ns.tid | sort) }}
+      - condition: template
+        value_template: "{{ rader | length > 0 }}"
+      - action: script.hemkoll_kalender_notis
+        data:
+          titel: "📅 Imorgon {{ (today_at('00:00') + timedelta(days=1)).strftime('%-d/%-m') }}"
+          meddelande: "{{ rader | join('\n') }}"
