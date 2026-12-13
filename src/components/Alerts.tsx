@@ -86,7 +86,7 @@ export function Alerts({ scope = 'home' }: { scope?: 'home' | 'security' }) {
     if (sec && alarm?.state === 'disarmed')
       alerts.push({ id: 'away-alarm', tone: 'warn', icon: ShieldOff, text: 'Alla har gått men larmet är av', action: { label: 'Larma', run: () => openAlarm(alarm.entity_id) } })
     const on = forgottenOn(entities)
-    if (!sec && on.length)
+    if (sec && on.length)
       alerts.push({
         id: 'away-on',
         tone: 'warn',

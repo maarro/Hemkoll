@@ -1,7 +1,5 @@
 import { Cloud, CloudFog, CloudLightning, CloudRain, CloudSnow, CloudSun, Moon, Sun, Wind, Settings2 } from 'lucide-react'
 import { useEffect, useState } from 'react'
-import { useHass } from '../ha/HassProvider'
-import { nameOf, persons } from '../ha/selectors'
 
 export const COND: Record<string, [string, typeof Sun]> = {
   sunny: ['Soligt', Sun],
@@ -26,15 +24,13 @@ function greeting(h: number) {
   return 'God natt'
 }
 
-/** Överst på Hem: hälsning, datum och vem som är hemma. Vädret syns i huset. */
+/** Överst på Hem: hälsning och datum. Vädret syns i huset, vem som är hemma under Trygghet. */
 export function Greeting({ status, onMore }: { status: string; onMore?: () => void }) {
-  const { entities } = useHass()
   const [now, setNow] = useState(new Date())
   useEffect(() => {
     const t = setInterval(() => setNow(new Date()), 60_000)
     return () => clearInterval(t)
   }, [])
-  const people = persons(entities)
   const date = now.toLocaleDateString('sv-SE', { weekday: 'long', day: 'numeric', month: 'short' }).replace('.', '')
 
   return (
@@ -51,13 +47,6 @@ export function Greeting({ status, onMore }: { status: string; onMore?: () => vo
           </button>
         )}
         {status !== 'connected' && <span className={`pill ${status}`}>{status === 'demo' ? 'Demo' : status === 'connecting' ? 'Ansluter' : 'Offline'}</span>}
-        <div className="people">
-          {people.map((p) => (
-            <span key={p.entity_id} className={`avatar ${p.state === 'home' ? 'home' : 'away'}`} title={`${nameOf(p)}: ${p.state === 'home' ? 'hemma' : 'borta'}`}>
-              {nameOf(p).slice(0, 1)}
-            </span>
-          ))}
-        </div>
       </div>
     </header>
   )
