@@ -1,9 +1,9 @@
 import { Cloud, CloudFog, CloudLightning, CloudRain, CloudSnow, CloudSun, Moon, Sun, Wind, Settings2 } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { useHass } from '../ha/HassProvider'
-import { nameOf, persons, weather } from '../ha/selectors'
+import { nameOf, persons } from '../ha/selectors'
 
-const COND: Record<string, [string, typeof Sun]> = {
+export const COND: Record<string, [string, typeof Sun]> = {
   sunny: ['Soligt', Sun],
   'clear-night': ['Klart', Moon],
   partlycloudy: ['Halvklart', CloudSun],
@@ -26,7 +26,7 @@ function greeting(h: number) {
   return 'God natt'
 }
 
-/** Överst på Hem: hälsning, datum, väder och vem som är hemma. */
+/** Överst på Hem: hälsning, datum och vem som är hemma. Vädret syns i huset. */
 export function Greeting({ status, onMore }: { status: string; onMore?: () => void }) {
   const { entities } = useHass()
   const [now, setNow] = useState(new Date())
@@ -34,11 +34,7 @@ export function Greeting({ status, onMore }: { status: string; onMore?: () => vo
     const t = setInterval(() => setNow(new Date()), 60_000)
     return () => clearInterval(t)
   }, [])
-  const w = weather(entities)
-  const cond = w ? COND[w.state] : undefined
-  const temp = typeof w?.attributes.temperature === 'number' ? Math.round(w.attributes.temperature as number) : undefined
   const people = persons(entities)
-  const WIcon = cond?.[1]
   const date = now.toLocaleDateString('sv-SE', { weekday: 'long', day: 'numeric', month: 'long' })
 
   return (
@@ -47,12 +43,6 @@ export function Greeting({ status, onMore }: { status: string; onMore?: () => vo
         <h1>{greeting(now.getHours())}</h1>
         <p className="greet-sub">
           <span className="greet-date">{date}</span>
-          {w && temp !== undefined && (
-            <span className="greet-weather">
-              {WIcon && <WIcon size={15} strokeWidth={1.75} aria-hidden />}
-              {temp}° {cond?.[0]?.toLowerCase()}
-            </span>
-          )}
         </p>
       </div>
       <div className="greet-right">

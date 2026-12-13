@@ -19,7 +19,7 @@ const LIT = new Set(['on', 'playing', 'paused', 'idle', 'unlocked', 'armed_away'
  * låsa). Det som går att ångra direkt sker direkt; det som inte går (låsa upp, stänga av
  * en dator) kräver ett andra tryck. Håll inne = fäst som favorit.
  */
-export function EntityTile({ entity }: { entity: HassEntity }) {
+export function EntityTile({ entity, round = false }: { entity: HassEntity; round?: boolean }) {
   const { entities, callService } = useHass()
   const { openMedia, openAlarm, toast } = useUi()
   const fav = useFavorites().includes(entity.entity_id)
@@ -84,6 +84,26 @@ export function EntityTile({ entity }: { entity: HassEntity }) {
     onTap = () => callService('homeassistant', s === 'on' ? 'turn_off' : 'turn_on', {}, target)
   }
 
+  if (round)
+    return (
+      <div
+        className={`fav d-${d} ${lit ? 'lit' : ''} ${warn ? 'warn' : ''} ${armed ? 'armed' : ''} ${unavailable ? 'gone' : ''}`}
+        role="button"
+        tabIndex={0}
+        aria-pressed={d === 'media_player' ? undefined : lit}
+        aria-label={`${nameOf(entity)}, ${status}`}
+        onClick={unavailable ? undefined : onTap}
+        onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && (e.preventDefault(), onTap?.())}
+        {...press}
+      >
+        <span className="fav-icon">
+          <Icon size={22} strokeWidth={1.8} />
+        </span>
+        <span className="fav-name">{nameOf(entity)}</span>
+        <span className="fav-state">{armed ? 'Tryck igen' : status}</span>
+      </div>
+    )
+
   return (
     <div
       className={`tile d-${d} ${lit ? 'lit' : ''} ${warn ? 'warn' : ''} ${armed ? 'armed' : ''} ${wide ? 'wide' : ''} ${unavailable ? 'gone' : ''}`}
@@ -118,6 +138,17 @@ export function EntityTile({ entity }: { entity: HassEntity }) {
         {status}
         {detail && <span className="tile-detail">{detail}</span>}
       </div>
+    </div>
+  )
+}
+
+/** Favoriter som runda knappar, som i Apples Hem-app. */
+export function FavRow({ list }: { list: HassEntity[] }) {
+  return (
+    <div className="favs">
+      {list.map((e) => (
+        <EntityTile key={e.entity_id} entity={e} round />
+      ))}
     </div>
   )
 }

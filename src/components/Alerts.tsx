@@ -1,4 +1,4 @@
-import { BatteryLow, CalendarClock, Mountain, CircleCheck, Download, House, LockOpen, Moon, ShieldOff, WifiOff, TrendingDown, TrendingUp, type LucideIcon } from 'lucide-react'
+import { BatteryLow, CalendarClock, Mountain, CircleCheck, Download, House, LockOpen, Moon, ShieldOff, WifiOff, type LucideIcon } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { config } from '../config'
 import { useHass } from '../ha/HassProvider'
@@ -9,8 +9,13 @@ import { hhmm, kr, priceStats, usePrices } from '../ha/usePrices'
 
 type Alert = { id: string; tone: 'warn' | 'good' | 'info'; icon: LucideIcon; text: string; action?: { label: string; run: () => void } }
 
-/** "Just nu": det som är värt att veta utan att leta. Visar inget när allt är lugnt. */
-export function Alerts() {
+/**
+ * "Just nu": det som är värt att veta utan att leta. Visar inget när allt är lugnt.
+ * scope 'home' = det vardagliga (glömt på, tvätt klar, olåst på kvällen, topptimme);
+ * scope 'security' = larm, internet, batterier och uppdateringar (fliken Trygghet).
+ */
+export function Alerts({ scope = 'home' }: { scope?: 'home' | 'security' }) {
+  const sec = scope === 'security'
   const { entities, callService, getLogbook, status, baseUrl, noise } = useHass()
   const { openAlarm, toast } = useUi()
   const { prices, ahead } = usePrices()
@@ -47,7 +52,7 @@ export function Alerts() {
   const night = sceneButtons(entities, callService, status === 'demo', noise).find((s) => /natt|sov|night/i.test(s.name))
 
   // Kvällsrutin: någon är hemma, det är sent och dörren är olåst eller larmet av
-  if (evening && !away && night && (unlocked.length || alarm?.state === 'disarmed')) {
+  if (!sec && evening && !away && night && unlocked.length) {
     const what = [unlocked.length ? `${unlocked.map((e) => nameOf(e).toLowerCase()).join(' och ')} är olåst` : '', alarm?.state === 'disarmed' ? 'larmet är av' : '']
       .filter(Boolean)
       .join(' och ')
@@ -62,7 +67,7 @@ export function Alerts() {
           ? { label: 'Larma', run: () => openAlarm(alarm.entity_id) }
           : undefined,
     })
-  } else {
+  } else if (sec) {
     // Olåsta lås
     for (const e of unlocked) {
       const since = new Date(e.last_changed).getTime()
@@ -78,10 +83,10 @@ export function Alerts() {
 
   // Alla har gått: larmet är av, eller något står på
   if (away) {
-    if (alarm?.state === 'disarmed')
+    if (sec && alarm?.state === 'disarmed')
       alerts.push({ id: 'away-alarm', tone: 'warn', icon: ShieldOff, text: 'Alla har gått men larmet är av', action: { label: 'Larma', run: () => openAlarm(alarm.entity_id) } })
     const on = forgottenOn(entities)
-    if (on.length)
+    if (!sec && on.length)
       alerts.push({
         id: 'away-on',
         tone: 'warn',
@@ -96,11 +101,11 @@ export function Alerts() {
 
   // Internet nere
   const net = network(entities)
-  if (net && !net.online && !net.unknown) alerts.push({ id: 'net', tone: 'warn', icon: WifiOff, text: 'Internet är nere. Enheter i hemmet fungerar, men inte utifrån.' })
+  if (sec && net && !net.online && !net.unknown) alerts.push({ id: 'net', tone: 'warn', icon: WifiOff, text: 'Internet är nere. Enheter i hemmet fungerar, men inte utifrån.' })
 
   // Lågt batteri
   const low = lowBatteries(entities)
-  if (low.length)
+  if (sec && low.length)
     alerts.push({
       id: 'battery',
       tone: 'warn',
@@ -113,7 +118,7 @@ export function Alerts() {
 
   // Uppdateringar
   const ups = updates(entities)
-  if (ups.length)
+  if (sec && ups.length)
     alerts.push({
       id: 'updates',
       tone: 'info',
@@ -125,24 +130,18 @@ export function Alerts() {
   // Vitvaror som blivit klara senaste två timmarna
   for (const a of config.appliances) {
     const t = done[a.running]
-    if (t && entities[a.running]?.state === 'off') alerts.push({ id: a.running, tone: 'good', icon: CircleCheck, text: `${a.name} klar ${hhmm(t)}` })
+    if (!sec && t && entities[a.running]?.state === 'off') alerts.push({ id: a.running, tone: 'good', icon: CircleCheck, text: `${a.name} klar ${hhmm(t)}` })
   }
 
   // Elpriset
   const st = priceStats(prices, 2)
-  if (st?.now !== undefined) {
-    const cheapAt = st.best >= 0 ? ` Billigast ${hhmm(prices[st.best].start)}.` : ''
-    if (st.now > st.avg * 1.35)
-      alerts.push({ id: 'price', tone: 'warn', icon: TrendingUp, text: `Dyr el just nu, ${kr(st.now)} kr/kWh.${cheapAt}` })
-    else if (st.now < st.avg * 0.7)
-      alerts.push({ id: 'price', tone: 'good', icon: TrendingDown, text: `Billig el just nu, ${kr(st.now)} kr/kWh. Bra läge för disk och tvätt.` })
-  }
+  // Elpriset just nu syns i huset; här bara morgondagen jämfört med idag
 
   // Morgondagens priser jämfört med idag (kommer vid lunch)
   const tmr = new Date()
   tmr.setDate(tmr.getDate() + 1)
   const tomorrow = ahead.filter((p) => new Date(p.start).toDateString() === tmr.toDateString())
-  if (st && tomorrow.length >= 20 && new Date().getHours() >= 13) {
+  if (!sec && st && tomorrow.length >= 20 && new Date().getHours() >= 13) {
     const tAvg = tomorrow.reduce((s, p) => s + p.price, 0) / tomorrow.length
     const rel = (tAvg - st.avg) / st.avg
     if (rel > 0.3)
@@ -155,7 +154,7 @@ export function Alerts() {
   const tb = tibber(entities)
   const kw = num(tb.power)
   const peak = num(tb.peak)
-  if (kw !== undefined && peak !== undefined && peak > 0.5 && kw / 1000 >= peak * 0.9)
+  if (!sec && kw !== undefined && peak !== undefined && peak > 0.5 && kw / 1000 >= peak * 0.9)
     alerts.push({
       id: 'peak',
       tone: 'warn',

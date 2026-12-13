@@ -1,39 +1,38 @@
 import { useHass } from '../ha/HassProvider'
 import { Alerts } from '../components/Alerts'
-import { TileGrid } from '../components/EntityTile'
-import { AlarmCard, ApplianceCards, BambuCard, BathroomCard, CameraStrip, NetworkCard } from '../components/HomeCards'
-import { PowerPulse } from '../components/PowerPulse'
+import { FavRow } from '../components/EntityTile'
+import { ApplianceCards, BambuCard, BathroomCard } from '../components/HomeCards'
+import { RoomStrip } from '../components/RoomStrip'
 import { Scenes } from '../components/Scenes'
 import { Today } from '../components/Today'
-import { StatusChips } from '../components/StatusChips'
 import { HouseHero } from '../components/HouseHero'
 import { useFavorites } from '../ui/favorites'
 
-/** Hem: husets puls, det som behöver uppmärksamhet, scener, favoriter och kameror. */
-export function Home({ goEnergy }: { goEnergy: () => void }) {
+/**
+ * Hem, en daglig översikt: huset med väder och elpris, det viktiga idag per person,
+ * det som behöver göras något åt, rummen, favoriterna och scenerna.
+ * Larm, lås och kameror finns under Trygghet.
+ */
+export function Home({ goEnergy, goCalendar, openRoom }: { goEnergy: () => void; goCalendar: () => void; openRoom: (id: string) => void }) {
   const { entities } = useHass()
   const favs = useFavorites().map((id) => entities[id]).filter(Boolean)
 
   return (
     <div className="stack">
-      <HouseHero />
-      <StatusChips goEnergy={goEnergy} />
-      <Today />
-      <PowerPulse onOpen={goEnergy} />
+      <HouseHero onPrice={goEnergy} />
+      <Today goCalendar={goCalendar} />
       <Alerts />
+      <RoomStrip openRoom={openRoom} />
+      <section>
+        <h2 className="section-title">Favoriter</h2>
+        {favs.length ? <FavRow list={favs} /> : <p className="empty">Håll inne på en enhet i ett rum för att fästa den här.</p>}
+      </section>
       <Scenes />
       <BambuCard />
       <div className="status-row">
-        <AlarmCard />
         <BathroomCard />
         <ApplianceCards />
-        <NetworkCard />
       </div>
-      <section>
-        <h2 className="section-title">Favoriter</h2>
-        {favs.length ? <TileGrid list={favs} /> : <p className="empty">Håll inne på en enhet under Rum för att fästa den här.</p>}
-      </section>
-      <CameraStrip />
     </div>
   )
 }

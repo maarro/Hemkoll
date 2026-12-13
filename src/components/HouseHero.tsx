@@ -1,7 +1,13 @@
+import { ArrowDownRight, ArrowRight, ArrowUpRight, Zap } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { useHass } from '../ha/HassProvider'
 import { domainOf, persons, weather } from '../ha/selectors'
 import type { HassEntity } from '../ha/types'
+import { kr, priceLevel, priceStats, usePrices, TONE_COLOR } from '../ha/usePrices'
+import { COND } from './Greeting'
+
+/** Fasta, slumpmässigt utspridda positioner för regn och snö (samma varje gång). */
+const DROPS = Array.from({ length: 44 }, (_, i) => ({ x: (i * 83) % 360, d: ((i * 37) % 100) / 100, s: 0.7 + ((i * 53) % 60) / 100 }))
 
 const isOn = (e: HassEntity) =>
   (['light', 'switch', 'fan'].includes(domainOf(e.entity_id)) && e.state === 'on') ||
@@ -35,12 +41,14 @@ function frontWindow({ x, y, w, h }: { x: number; y: number; w: number; h: numbe
 }
 
 /**
- * Huset överst på Hem. Fönstren lyser i de rum där något är på, skorstenen ryker när
+ * Huset överst på Hem, med vädret ute i bilden (moln, regn, snö, dimma, blixt, blåst),
+ * utomhustemperaturen till vänster och elpriset till höger. Fönstren lyser i de rum där något är på, skorstenen ryker när
  * någon är hemma, och det ligger snö på taket när det är minusgrader eller snöar.
  * Natt med måne och stjärnor, dag med sol.
  */
-export function HouseHero() {
+export function HouseHero({ onPrice }: { onPrice?: () => void }) {
   const { entities, areas, areaOf } = useHass()
+  const { prices } = usePrices()
   const [hour, setHour] = useState(new Date().getHours())
   useEffect(() => {
     const t = setInterval(() => setHour(new Date().getHours()), 5 * 60_000)
@@ -50,7 +58,26 @@ export function HouseHero() {
   const night = hour >= 16 || hour < 8
   const w = weather(entities)
   const temp = typeof w?.attributes.temperature === 'number' ? (w.attributes.temperature as number) : undefined
-  const snow = /snow/.test(w?.state ?? '') || (temp !== undefined && temp <= 0)
+  const cond = w?.state ?? ''
+  const snow = /snow/.test(cond) || (temp !== undefined && temp <= 0)
+  const raining = /rain|pouring/.test(cond) && !/snowy-rainy/.test(cond)
+  const snowing = /snowy/.test(cond)
+  const pouring = cond === 'pouring'
+  const foggy = cond === 'fog'
+  const thunder = /lightning/.test(cond)
+  const windy = /windy/.test(cond)
+  const overcast = /cloudy|rain|pouring|snow|fog|lightning/.test(cond) && cond !== 'partlycloudy'
+  const clouds = overcast || cond === 'partlycloudy' || windy
+  const condText = COND[cond]?.[0]
+  const CondIcon = COND[cond]?.[1]
+
+  // Elpriset: nu, nivå och åt vilket håll det går
+  const st = priceStats(prices)
+  const nowPrice = st?.now
+  const next = st && st.nowIdx >= 0 ? prices[st.nowIdx + Math.max(1, Math.round(3600_000 / st.step))]?.price : undefined
+  const level = st && nowPrice !== undefined ? priceLevel(nowPrice, st.avg) : undefined
+  const Trend = next === undefined || nowPrice === undefined || Math.abs(next - nowPrice) < 0.05 ? ArrowRight : next > nowPrice ? ArrowUpRight : ArrowDownRight
+  const cheapest = st && st.best >= 0 ? new Date(prices[st.best].start).toLocaleTimeString('sv-SE', { hour: '2-digit', minute: '2-digit' }) : undefined
   const home = persons(entities).some((p) => p.state === 'home')
 
   // Vilka rum har något påslaget? Ett fönster per rum, i rumsordning.
@@ -70,8 +97,8 @@ export function HouseHero() {
   const glass = night ? '#232a3b' : '#5d6e8c'
 
   return (
-    <div className={`house-hero ${night ? 'night' : 'day'}`} aria-hidden>
-      <svg viewBox="0 0 360 200" role="presentation">
+    <div className={`house-hero ${night ? 'night' : 'day'}`}>
+      <svg viewBox="0 0 360 200" role="presentation" aria-hidden>
         <defs>
           <radialGradient id="hh-glow">
             <stop offset="0" stopColor="#ffc864" stopOpacity="0.75" />
@@ -89,7 +116,7 @@ export function HouseHero() {
 
 
         {/* Himlen */}
-        {night ? (
+        {overcast ? null : night ? (
           <g className="hh-stars">
             <circle cx="292" cy="34" r="13" fill="#f3f0e2" />
             <circle cx="298" cy="30" r="12" fill="#2a3150" opacity="0.92" />
@@ -120,9 +147,11 @@ export function HouseHero() {
           [322, 168, 0.65],
         ].map(([x, y, s], i) => (
           <g key={i} transform={`translate(${x} ${y}) scale(${s})`}>
+            <g className={windy || pouring ? 'hh-sway' : ''} style={{ animationDelay: `${i * 0.4}s` }}>
             <rect x="-2" y="-6" width="4" height="8" fill={night ? '#2a2620' : '#6b5440'} />
             <path d="M0,-58 L16,-22 L8,-22 L20,-6 L-20,-6 L-8,-22 L-16,-22 Z" fill={night ? '#22352f' : '#3f6b4f'} />
             {snow && <path d="M0,-58 L8,-40 L0,-44 L-8,-40 Z" fill="#f4f7fb" opacity={night ? 0.7 : 0.95} />}
+            </g>
           </g>
         ))}
 
@@ -168,7 +197,67 @@ export function HouseHero() {
         {windows.map((win, i) => (
           <path key={i} d={win.d} fill={lit[i] ? '#ffd27a' : glass} stroke={wall.trim} strokeWidth="1.4" strokeLinejoin="round" className={lit[i] ? 'hh-lit' : ''} />
         ))}
+
+        {/* Väder: moln, regn, snö, dimma och blixt */}
+        {clouds && (
+          <g className="hh-clouds" fill={overcast ? (night ? '#3a4258' : raining || thunder ? '#8590a6' : '#c9d2e0') : night ? '#4a5470' : '#eef2f8'} opacity={overcast ? 0.95 : 0.85}>
+            {[
+              [70, 34, 1.1, 0],
+              [210, 22, 0.9, 1],
+              [320, 44, 0.8, 2],
+              ...(overcast ? [[140, 48, 1.2, 3], [20, 56, 0.9, 4], [270, 58, 1, 5]] : []),
+            ].map(([x, y, sc, k]) => (
+              <g key={k} transform={`translate(${x} ${y}) scale(${sc})`}>
+                <g className={`hh-cloud c${k % 3}`}>
+                  <ellipse cx="0" cy="0" rx="26" ry="11" />
+                  <ellipse cx="-12" cy="-6" rx="13" ry="11" />
+                  <ellipse cx="10" cy="-9" rx="15" ry="13" />
+                </g>
+              </g>
+            ))}
+          </g>
+        )}
+        {raining && (
+          <g className="hh-rain" stroke={night ? '#9fb3d9' : '#dbe6f5'} strokeWidth="1.2" strokeLinecap="round" opacity="0.75">
+            {DROPS.slice(0, pouring ? 44 : 26).map((p, i) => (
+              <line key={i} x1={p.x} y1={-12} x2={p.x - 3} y2={-2} style={{ animationDelay: `${p.d}s`, animationDuration: `${0.55 * p.s}s` }} />
+            ))}
+          </g>
+        )}
+        {snowing && (
+          <g className="hh-snow" fill="#fff" opacity="0.9">
+            {DROPS.slice(0, 36).map((p, i) => (
+              <circle key={i} cx={p.x} cy={-6} r={1 + p.s} style={{ animationDelay: `${p.d * 6}s`, animationDuration: `${5 * p.s}s` }} />
+            ))}
+          </g>
+        )}
+        {foggy && (
+          <g className="hh-fog" fill={night ? '#7d869c' : '#e3e8f0'}>
+            <rect x="-40" y="120" width="440" height="22" rx="11" opacity="0.35" />
+            <rect x="-60" y="148" width="480" height="26" rx="13" opacity="0.45" />
+          </g>
+        )}
+        {thunder && <rect className="hh-flash" x="0" y="0" width="360" height="200" fill="#fff" />}
       </svg>
+
+      <div className="hh-weather">
+        {temp !== undefined && <span className="hh-temp">{Math.round(temp)}°</span>}
+        {condText && (
+          <span className="hh-cond">
+            {CondIcon && <CondIcon size={14} strokeWidth={2} aria-hidden />} {condText}
+          </span>
+        )}
+      </div>
+      {nowPrice !== undefined && level && (
+        <button className="hh-price" onClick={onPrice} aria-label={`Elpris ${kr(nowPrice)} kronor per kilowattimme, ${level.name.toLowerCase()}`}>
+          <span className="hh-price-now" style={{ color: TONE_COLOR[level.tone] }}>
+            <Zap size={14} strokeWidth={2.4} aria-hidden />
+            {kr(nowPrice)} kr
+            <Trend size={14} strokeWidth={2.4} aria-hidden />
+          </span>
+          <span className="hh-price-sub">{level.name}{cheapest ? ` · billigast ${cheapest}` : ''}</span>
+        </button>
+      )}
     </div>
   )
 }

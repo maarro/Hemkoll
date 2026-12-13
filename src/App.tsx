@@ -1,10 +1,11 @@
-import { CalendarDays, ChevronLeft, DoorOpen, House, MessageCircle, Zap, type LucideIcon } from 'lucide-react'
+import { CalendarDays, ChevronLeft, House, MessageCircle, Shield, Zap, type LucideIcon } from 'lucide-react'
 import { useState } from 'react'
 import { HassProvider, useHass } from './ha/HassProvider'
 import { loadSettings, saveSettings } from './ha/settings'
 import type { Settings } from './ha/types'
 import { Home } from './pages/Home'
 import { Rooms } from './pages/Rooms'
+import { Security } from './pages/Security'
 import { Energy } from './pages/Energy'
 import { Events } from './pages/Events'
 import { SettingsPage } from './pages/SettingsPage'
@@ -15,19 +16,20 @@ import { AlarmSheet, CameraSheet } from './components/Sheets'
 import { Greeting } from './components/Greeting'
 import { UiProvider } from './ui/UiContext'
 
-type Tab = 'home' | 'calendar' | 'rooms' | 'energy' | 'chat' | 'more'
+type Tab = 'home' | 'calendar' | 'rooms' | 'energy' | 'security' | 'chat' | 'more'
 
 const TABS: [Tab, LucideIcon, string][] = [
   ['home', House, 'Hem'],
   ['calendar', CalendarDays, 'Kalender'],
-  ['rooms', DoorOpen, 'Rum'],
   ['energy', Zap, 'Energi'],
+  ['security', Shield, 'Trygghet'],
   ['chat', MessageCircle, 'Chatt'],
 ]
 
 function Shell({ settings, onSave }: { settings: Settings; onSave: (s: Settings) => void }) {
   const { status, userName } = useHass()
   const [tab, setTab] = useState<Tab>(status === 'unconfigured' ? 'more' : 'home')
+  const [room, setRoom] = useState<string | null>(null)
   const [more, setMore] = useState<'events' | 'settings'>(status === 'unconfigured' ? 'settings' : 'events')
   const { msgs, reload } = useChat()
   const { unread, markRead } = useUnread(msgs, userName)
@@ -42,12 +44,12 @@ function Shell({ settings, onSave }: { settings: Settings; onSave: (s: Settings)
         <Greeting status={status} onMore={() => go('more')} />
       ) : (
         <header className="page-head">
-          {tab === 'more' && (
+          {(tab === 'more' || tab === 'rooms') && (
             <button className="back" onClick={() => go('home')}>
               <ChevronLeft size={20} aria-hidden /> Hem
             </button>
           )}
-          <h1>{tab === 'chat' ? 'Familjen' : tab === 'more' ? 'Mer' : TABS.find((t) => t[0] === tab)?.[2]}</h1>
+          <h1>{tab === 'chat' ? 'Familjen' : tab === 'more' ? 'Mer' : tab === 'rooms' ? 'Rum' : TABS.find((t) => t[0] === tab)?.[2]}</h1>
           {tab === 'more' && (
             <div className="segmented" role="tablist">
               <button role="tab" aria-selected={more === 'events'} className={more === 'events' ? 'sel' : ''} onClick={() => setMore('events')}>
@@ -61,8 +63,18 @@ function Shell({ settings, onSave }: { settings: Settings; onSave: (s: Settings)
         </header>
       )}
       <main>
-        {tab === 'home' && <Home goEnergy={() => go('energy')} />}
-        {tab === 'rooms' && <Rooms />}
+        {tab === 'home' && (
+          <Home
+            goEnergy={() => go('energy')}
+            goCalendar={() => go('calendar')}
+            openRoom={(id) => {
+              setRoom(id)
+              go('rooms')
+            }}
+          />
+        )}
+        {tab === 'rooms' && <Rooms key={room ?? 'all'} initial={room} />}
+        {tab === 'security' && <Security />}
         {tab === 'energy' && <Energy />}
         {tab === 'calendar' && <Calendar />}
         {tab === 'chat' && <Chat msgs={msgs} reload={reload} onSeen={markRead} />}

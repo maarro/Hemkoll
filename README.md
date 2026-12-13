@@ -56,10 +56,13 @@ Namn som inte hittas automatiskt kan sättas i `src/config.ts` (`bambu`, `bathro
 
 ## Flikarna
 
-- **Hem:** effekt och elpris, *Just nu* (olåst dörr, tvätt eller tork klar, dyr eller billig el), fyra scenknappar och dina favoriter.
-- **Rum:** rummen från Home Assistant (Inställningar → Områden). Tryck på ett rum för att se och styra allt där. Det som HA har markerat som dolt, inställning eller diagnostik visas inte.
-- **Energi:** effekt, kostnad idag, tvätt och tork, elpris med billigaste timmen och vad som drar mest.
-- **Händelser:** tvätt, tork, lås, larm och dörrar de senaste två dygnen (från HA:s logbok).
+- **Hem:** en daglig översikt. Huset visar vädret ute (moln, regn, snö, dimma, blixt, blåst), utomhustemperaturen och elpriset just nu. Under det *Idag* per person (prov, läxor, sista dagar, konfa, träningar med vem som skjutsar och idrottslektioner – inte vanliga lektioner), sedan det som behöver göras något åt, rummen som små rutor, favoriterna som runda knappar och scenerna. Från kl 18 visas också *Imorgon*.
+- **Kalender:** alla kalendrar, skolkortet med prov och läxor, och lektionsscheman.
+- **Energi:** effekt, kostnad, tvätt och tork, elpris med billigaste timmen och vad som drar mest.
+- **Trygghet:** larm, lås, kameror, internet, batterier, uppdateringar och händelser.
+- **Rum** öppnas genom att trycka på ett rum på Hem.
+
+Barnen ställs in i `config.family` i `src/config.ts`; Hemkoll känner igen namnet i kalenderposterna.
 
 **Favoriter:** håll inne på en enhet för att fästa den på startsidan, eller tryck på stjärnan i kontrollvyn. Favoriterna sparas per mobil.
 

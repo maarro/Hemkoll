@@ -118,6 +118,7 @@ export function initialMockEntities(): HassEntities {
     ent('calendar.familjen', 'off', { friendly_name: 'Familjen', supported_features: 7 }),
     ent('calendar.sportadmin', 'off', { friendly_name: 'Innebandy F12' }),
     ent('calendar.skola_gry_lo', 'off', { friendly_name: 'Skola Gry Lo' }),
+    ent('calendar.schema_lo', 'off', { friendly_name: 'Schema Lo' }),
     ent('todo.hemkoll_skjuts', '0', { friendly_name: 'Hemkoll skjuts' }),
     ent('person.sara', 'home', { friendly_name: 'Sara' }),
     ent('sensor.sophamtning', new Date(Date.now() + 86400_000).toISOString().slice(0, 10), { device_class: 'date', friendly_name: 'Sophämtning' }),
@@ -131,7 +132,7 @@ export function initialMockEntities(): HassEntities {
     ent('sensor.ytterdorr_batteri', '14', { device_class: 'battery', unit_of_measurement: '%', friendly_name: 'Ytterdörren batteri' }),
 
     // Väder och personer
-    ent('weather.forecast_hem', 'cloudy', { friendly_name: 'Hem', temperature: 2.4, temperature_unit: '°C' }),
+    ent('weather.forecast_hem', 'snowy', { friendly_name: 'Hem', temperature: -3.4, temperature_unit: '°C' }),
     ent('person.marcus', 'home', { friendly_name: 'Marcus' }),
 
     // Klimat per rum
@@ -197,7 +198,10 @@ export function mockEvents(): CalEvent[] {
     return `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, '0')}-${String(x.getDate()).padStart(2, '0')}`
   }
   return [
-    ev('calendar.sportadmin', 'Innebandyträning F12', 0, 18, 0, 90, 'Påskbergshallen'),
+    ev('calendar.sportadmin', 'Innebandyträning Gry', 0, 18, 0, 90, 'Påskbergshallen'),
+    ev('calendar.schema_lo', 'Idrott och hälsa (Lo)', 0, 13, 5, 60, 'IdA'),
+    ev('calendar.schema_lo', 'Matematik (Lo)', 0, 14, 10, 50, 'S09'),
+    ev('calendar.schema_lo', 'Idrott och hälsa (Lo)', 1, 9, 10, 50, 'IdB'),
     ev('calendar.familjen', 'Föräldramöte', 0, 20, 30, 60, 'Skolan'),
     ev('calendar.familjen', 'Tandläkare Elsa', 1, 8, 30, 45),
     ev('calendar.sportadmin', 'Innebandyträning F12', 2, 17, 30, 90, 'Påskbergshallen'),

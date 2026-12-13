@@ -28,6 +28,15 @@ export const config = {
    */
   computers: [] as string[],
 
+  /**
+   * Barnen (och andra) som kalenderposter kan gälla. Hemkoll känner igen namnet i titeln,
+   * kalendernamnet eller "Gäller:" och visar posten på personens rad i Idag.
+   */
+  family: [
+    { name: 'Gry', color: '#bf5af2' },
+    { name: 'Lo', color: '#64d2ff' },
+  ],
+
   /** Kvällsrutin: från denna timme påminner Hemkoll om att låsa och larma. */
   eveningFrom: 22,
 

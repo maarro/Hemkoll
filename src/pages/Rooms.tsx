@@ -25,10 +25,10 @@ const iconFor = (name: string): LucideIcon => ROOM_ICONS.find(([re]) => re.test(
 const temp = (t?: number) => (t === undefined ? '' : `${t.toLocaleString('sv-SE', { maximumFractionDigits: 1 })}°`)
 
 /** Rum från Home Assistant. Tryck på ett rum för att se och styra allt där. */
-export function Rooms() {
+export function Rooms({ initial = null }: { initial?: string | null }) {
   const { entities, areas, areaOf, noise, baseUrl } = useHass()
   const { openCamera } = useUi()
-  const [open, setOpen] = useState<string | null>(null)
+  const [open, setOpen] = useState<string | null>(initial)
   const [all, setAll] = useState(false)
 
   const devices = Object.values(entities).filter(
