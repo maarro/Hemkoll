@@ -11,6 +11,8 @@ const GAP = 22
 /** Kortaste höjd för en händelse, så att titeln alltid får plats. */
 const MIN_H = 26
 
+/** Lektionsscheman (t.ex. "Schema Gry" från Skola24) visas bara i kalenderfliken, inte på Hem. */
+const isTimetable = (cal?: CalInfo) => !!cal && /schema|skola24/i.test(`${cal.name} ${cal.id}`)
 const isInfo = (e: CalEvent) => /^(info|ny bedömning)\b/i.test(e.summary)
 const endMs = (e: CalEvent) => (e.end ? new Date(e.end).getTime() : startMs(e) + 3600_000)
 
@@ -55,7 +57,8 @@ export function DayCalendar({ events }: { events: CalEvent[] }) {
   const tomorrow = ymd(tomorrowDate)
 
   const onDay = (e: CalEvent, key: string) =>
-    e.allDay ? e.start <= key && (e.end ? e.end > key : e.start === key) : ymd(new Date(e.start)) === key
+    !isTimetable(calOf(e.calendar)) &&
+    (e.allDay ? e.start <= key && (e.end ? e.end > key : e.start === key) : ymd(new Date(e.start)) === key)
 
   const leftToday = events.filter((e) => onDay(e, today) && (e.allDay || endMs(e) > now.getTime()))
   const showTomorrow = leftToday.filter((e) => !e.allDay).length === 0 && now.getHours() >= 18

@@ -1,0 +1,48 @@
+# Hemkoll – Grys schema från Skola24 (öppna schemavisaren, ingen inloggning)
+#
+# 1. Kopiera homeassistant/skola24/skola24_ics.py till /config/hemkoll/skola24_ics.py
+#    (Samba- eller File editor-tillägget).
+# 2. Lägg den här filen i /config/packages/ (paket aktiveras i configuration.yaml:
+#      homeassistant:
+#        packages: !include_dir_named packages )
+#    och starta om Home Assistant.
+# 3. Kör skriptet en gång: Inställningar → Automatiseringar → "Hemkoll: hämta schema från Skola24" → ⋮ → Kör åtgärder.
+#    Kontrollera filen: http://homeassistant.local/local/hemkoll/schema_gry.ics (lägg till :8123 om du använder den porten).
+# 4. Lägg till integrationen Fjärrkalender (Remote Calendar) med namnet "Schema Gry" och adressen ovan.
+#    Den syns sedan i Hemkoll som kalendern Schema Gry.
+#
+# Filen under /local/ kan läsas utan inloggning i ditt nätverk. Det är samma uppgifter
+# som redan är öppna i Skola24:s schemavisare.
+# Fler barn med öppet schema: kopiera raden under shell_command och ändra skola, klass, namn och fil.
+
+shell_command:
+  hemkoll_skola24_gry: >-
+    python3 /config/hemkoll/skola24_ics.py
+    --host falkenberg.skola24.se
+    --unit "Falkenbergs gymnasieskola"
+    --klass 26FS
+    --namn "Schema Gry"
+    --out /config/www/hemkoll/schema_gry.ics
+    --veckor 4
+
+automation:
+  - id: hemkoll_skola24_hamta
+    alias: "Hemkoll: hämta schema från Skola24"
+    description: Hämtar Grys schema varje natt och när Home Assistant startar.
+    mode: single
+    triggers:
+      - trigger: time
+        at: "03:20:00"
+      - trigger: homeassistant
+        event: start
+    actions:
+      - action: shell_command.hemkoll_skola24_gry
+        response_variable: svar
+      - if:
+          - condition: template
+            value_template: "{{ svar.returncode != 0 }}"
+        then:
+          - action: persistent_notification.create
+            data:
+              title: Skola24-schemat kunde inte hämtas
+              message: "{{ svar.stderr or svar.stdout }}"

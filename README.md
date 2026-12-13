@@ -109,6 +109,10 @@ Kalenderfliken visar alla `calendar.*` i Home Assistant, en färg per kalender. 
 - **Skolan (Unikum):** Claude läser Unikum-mejlen varje kväll och lägger in prov, läxor och information i Google-kalendern
   *Skola Gry Lo*. Den läggs in i HA med Fjärrkalender (Remote Calendar) och kalenderns *hemliga iCal-adress*.
 - **Lagen (SportAdmin):** varje lags kalenderlänk läggs in med Fjärrkalender. Träningar och matcher får "Vem skjutsar?".
+- **Lektionsschema (Skola24):** `homeassistant/packages/hemkoll_skola24.yaml` + `homeassistant/skola24/skola24_ics.py`
+  hämtar ett öppet klassschema varje natt till en .ics-fil som läggs in med Fjärrkalender. Kalendrar med "Schema"
+  i namnet visas bara i kalenderfliken, inte i dagsvyn på Hem. Scheman som kräver inloggning läggs in för hand.
+- **Notis kvällen innan:** `homeassistant/notiser/4_automation_imorgon.yaml`, kl 19 med morgondagens poster.
 - **Påminnelse till den som skjutsar:** `homeassistant/sport/automation_skjuts_paminnelse.yaml`, en trigger per lagkalender.
 
 ## Smarta tillägg
