@@ -67,8 +67,19 @@ def find_class(host: str, unit: str, klass: str) -> str:
     raise SystemExit(f"Hittar inte klassen '{klass}'. Finns: {', '.join(c.get('groupName', '?') for c in data.get('classes', []))}")
 
 
-def week_lessons(host: str, unit: str, group: str, year: int, week: int) -> list[dict]:
-    key = post("/get/timetable/render/key", None).get("key", "")
+def school_year(host: str) -> str | None:
+    """Aktivt läsår. Nyare versioner av Skola24 kräver det i varje schemaanrop."""
+    try:
+        data = post("/get/active/school/years", {"hostName": host, "checkSchoolYearsFeatures": False})
+    except Exception as e:  # äldre installationer saknar anropet
+        print(f"Läsår: {e}", file=sys.stderr)
+        return None
+    years = data.get("activeSchoolYears") or []
+    return years[0].get("guid") if years else None
+
+
+def week_lessons(host: str, unit: str, group: str, year: int, week: int, school_year_guid: str | None) -> list[dict]:
+    key = post("/get/timetable/render/key", "").get("key", "")
     data = post(
         "/render/timetable",
         {
@@ -90,9 +101,15 @@ def week_lessons(host: str, unit: str, group: str, year: int, week: int) -> list
             "privateFreeTextMode": False,
             "privateSelectionMode": None,
             "customerKey": "",
+            "schoolYear": school_year_guid,
         },
     )
-    return data.get("lessonInfo") or []
+    lessons = data.get("lessonInfo") or []
+    if not lessons:
+        # Visa vad Skola24 svarade, så att det går att felsöka
+        info = {k: v for k, v in data.items() if k in ("validation", "boxList", "textList", "lessonInfo") and v}
+        print(f"Vecka {week}: inga lektioner. Svar: {json.dumps(data)[:600] if not info else list(info)}", file=sys.stderr)
+    return lessons
 
 
 def esc(s: str) -> str:
@@ -117,6 +134,7 @@ def main() -> int:
 
     unit = find_unit(a.host, a.unit)
     group = find_class(a.host, unit, a.klass)
+    sy = school_year(a.host)
 
     today = date.today()
     monday = today - timedelta(days=today.weekday())
@@ -134,7 +152,7 @@ def main() -> int:
         wk_monday = monday + timedelta(weeks=i)
         year, week, _ = wk_monday.isocalendar()
         try:
-            lessons = week_lessons(a.host, unit, group, year, week)
+            lessons = week_lessons(a.host, unit, group, year, week, sy)
         except Exception as e:  # en vecka som strular ska inte stoppa resten
             print(f"Vecka {week}: {e}", file=sys.stderr)
             continue
@@ -172,7 +190,8 @@ def main() -> int:
     tmp.write_text("\r\n".join(lines) + "\r\n", encoding="utf-8")
     tmp.replace(out)
     print(f"{count} lektioner sparade i {out}")
-    return 0
+    # Noll lektioner på flera veckor = något är fel; ge felkod så att HA visar en avisering
+    return 0 if count or a.veckor < 2 else 2
 
 
 if __name__ == "__main__":
