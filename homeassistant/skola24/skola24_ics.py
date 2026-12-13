@@ -162,6 +162,11 @@ def main() -> int:
                 continue
             d = wk_monday + timedelta(days=int(day_no) - 1)
             texts = [t.strip() for t in (le.get("texts") or []) if t and t.strip()]
+            # Hoppa över bakgrundsblock (t.ex. "ARX" över hela dagen med interna #-koder)
+            start_h = int(le["timeStart"][:2]) + int(le["timeStart"][3:5]) / 60
+            end_h = int(le["timeEnd"][:2]) + int(le["timeEnd"][3:5]) / 60
+            if end_h - start_h >= 5 or any("#" in t for t in texts):
+                continue
             summary = texts[0] if texts else "Lektion"
             room = texts[-1] if len(texts) >= 3 else ""
             teacher = texts[1] if len(texts) >= 3 else (texts[1] if len(texts) == 2 else "")
