@@ -1,9 +1,10 @@
-import { CalendarDays, Car, CloudRain, Lightbulb, Trash2, type LucideIcon } from 'lucide-react'
+import { Car, CloudRain, Lightbulb, Trash2, type LucideIcon } from 'lucide-react'
 import { useEffect, useState } from 'react'
-import { calendarList, isSport, schoolList, startMs, useEvents, useSkjuts, useTodo, ymd } from '../ha/calendar'
+import { calendarList, isSchoolCal, isSport, schoolTask, startMs, useEvents, useSkjuts, ymd } from '../ha/calendar'
 import { useHass } from '../ha/HassProvider'
 import { wastePickups, weather } from '../ha/selectors'
-import type { CalEvent, ForecastHour } from '../ha/types'
+import type { ForecastHour } from '../ha/types'
+import { DayCalendar } from './DayCalendar'
 import { hhmm } from '../ha/usePrices'
 
 interface Reminder {
@@ -38,15 +39,14 @@ function useForecast() {
 }
 
 /**
- * Idag: "Kom ihåg" överst (packa väskan, regnjacka, soporna, skoluppgifter, skjuts som saknas),
- * sedan dagens händelser i kalendern. Syns bara när det finns något.
+ * Idag: "Kom ihåg" överst (packa väskan, regnjacka, soporna, prov och läxor, skjuts som saknas),
+ * sedan dagens kalender som en riktig dagsvy (DayCalendar).
  */
 export function Today() {
   const { entities } = useHass()
   const { events } = useEvents(2)
   const forecast = useForecast()
   const skjuts = useSkjuts()
-  const { items: tasks } = useTodo(schoolList(entities))
   const cals = calendarList(entities)
   const hour = new Date().getHours()
   const now = Date.now()
@@ -86,44 +86,33 @@ export function Today() {
     else if (w.days === 1 && hour >= 12) reminders.push({ id: `w-${w.name}`, icon: Trash2, tone: 'green', text: `${w.name} imorgon – ställ ut kärlet ikväll` })
   }
 
-  // Skoluppgifter som ska göras idag eller imorgon
-  for (const t of tasks) {
-    if (!t.due) continue
-    const off = dayOffset(new Date(t.due.length === 10 ? `${t.due}T12:00` : t.due).getTime())
+  // Prov, läxor och sista dagar i skolkalendern, idag och imorgon
+  for (const e of events) {
+    const kind = schoolTask(e)
+    if (!kind || !isSchoolCal(cals.find((c) => c.id === e.calendar))) continue
+    const off = dayOffset(startMs(e))
     if (off < 0 || off > 1) continue
-    reminders.push({ id: `t-${t.uid}`, icon: Lightbulb, tone: 'yellow', text: `${t.summary} ${off === 0 ? 'idag' : 'imorgon'}` })
+    reminders.push({ id: `school-${e.start}-${e.summary}`, icon: Lightbulb, tone: 'yellow', text: `${e.summary} ${off === 0 ? 'idag' : 'imorgon'}` })
   }
 
-  // Kalendern: resten av idag, annars morgondagens två första (utom det som redan står i Kom ihåg)
-  const remindedKeys = new Set(reminders.map((r) => r.id))
-  const upcoming = (e: CalEvent) => e.allDay || (e.end ? new Date(e.end).getTime() : startMs(e)) > now
-  const today = events.filter((e) => dayOffset(startMs(e)) === 0 && upcoming(e))
-  const list = (today.length ? today : events.filter((e) => dayOffset(startMs(e)) === 1).slice(0, 2)).filter(
-    (e) => !remindedKeys.has(`sport-${e.start}-${e.summary}`),
-  )
-
-  if (!reminders.length && !list.length) return null
+  const hasCalendars = cals.length > 0
+  if (!reminders.length && !hasCalendars) return null
   return (
-    <section className="today">
-      {reminders.map((r) => {
-        const Icon = r.icon
-        return (
-          <div key={r.id} className={`today-row remind ${r.tone}`}>
-            <Icon size={16} strokeWidth={1.8} aria-hidden />
-            <span className="today-what">{r.text}</span>
-          </div>
-        )
-      })}
-      {list.map((e, i) => {
-        const isToday = dayOffset(startMs(e)) === 0
-        return (
-          <div key={i} className="today-row">
-            <CalendarDays size={16} strokeWidth={1.8} aria-hidden />
-            <span className="today-time">{e.allDay ? (isToday ? 'Hela dagen' : 'I morgon') : `${isToday ? '' : 'I morgon '}${hhmm(e.start)}`}</span>
-            <span className="today-what">{e.summary}</span>
-          </div>
-        )
-      })}
-    </section>
+    <>
+      {reminders.length > 0 && (
+        <section className="today">
+          {reminders.map((r) => {
+            const Icon = r.icon
+            return (
+              <div key={r.id} className={`today-row remind ${r.tone}`}>
+                <Icon size={16} strokeWidth={1.8} aria-hidden />
+                <span className="today-what">{r.text}</span>
+              </div>
+            )
+          })}
+        </section>
+      )}
+      {hasCalendars && <DayCalendar events={events} />}
+    </>
   )
 }

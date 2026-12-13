@@ -600,6 +600,11 @@ button.card { width: 100%; text-align: left; }
 .task-title { font-weight: 500; }
 .task-due { flex: none; font-size: 0.8rem; color: var(--label-2); font-variant-numeric: tabular-nums; }
 .task-due.soon { color: #ffd60a; font-weight: 600; }
+.task-kind { flex: none; width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; color: #fff; }
+.task-kind.prov { background: var(--blue, #0a84ff); }
+.task-kind.läxa { background: var(--green, #30d158); }
+.task-kind.deadline { background: var(--orange, #ff9f0a); }
+.task-detail { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; white-space: pre-line; }
 .field.grow { flex: 1; }
 .row .pick.toggle { align-self: flex-end; margin-bottom: 14px; }
 .pick .dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 4px; vertical-align: middle; }
@@ -613,3 +618,36 @@ button.card { width: 100%; text-align: left; }
 .today-row.remind.orange svg { background: var(--orange); color: #fff; }
 .greet-right .icon-btn { width: 32px; height: 32px; }
 .today-row.remind .today-what { white-space: normal; overflow: visible; line-height: 1.3; }
+
+/* --- Dagens kalender på Hem --- */
+.daycal { background: var(--glass); box-shadow: var(--glass-edge); -webkit-backdrop-filter: var(--blur); backdrop-filter: var(--blur); border-radius: var(--r-card); padding: 16px 16px 18px; --gutter: 38px; }
+.daycal-head { display: flex; align-items: baseline; gap: 8px; margin-bottom: 12px; }
+.daycal-day { font-size: 1.1rem; font-weight: 700; letter-spacing: -0.01em; }
+.daycal-date { color: var(--label-2); font-size: 0.9rem; }
+.daycal-empty { color: var(--label-2); font-size: 0.93rem; margin: 2px 0 0; }
+.daycal-allday { display: flex; flex-direction: column; gap: 5px; margin-bottom: 14px; }
+.daycal-chip { display: flex; align-items: baseline; gap: 8px; padding: 7px 10px; border-radius: 10px; background: color-mix(in srgb, var(--c) 24%, transparent); box-shadow: inset 3px 0 0 var(--c); min-width: 0; }
+.daycal-chip .daycal-title { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.daycal-chip.dim { background: var(--glass); }
+.daycal-chip.dim .daycal-title { font-weight: 400; color: var(--label-2); }
+.daycal-cal { flex: none; color: var(--label-3); font-size: 0.75rem; }
+.daycal-more summary { cursor: pointer; list-style: none; color: var(--label-2); font-size: 0.85rem; padding: 4px 10px; }
+.daycal-more summary::-webkit-details-marker { display: none; }
+.daycal-more summary::before { content: '›'; display: inline-block; margin-right: 6px; transition: transform 0.15s; }
+.daycal-more[open] summary::before { transform: rotate(90deg); }
+.daycal-more[open] { display: flex; flex-direction: column; gap: 5px; }
+.daycal-grid { position: relative; margin-top: 6px; }
+.daycal-hour { position: absolute; left: 0; right: 0; border-top: 0.5px solid var(--sep); }
+.daycal-hour.end { height: 0; }
+.daycal-hour.gap { border-top-style: dashed; background: repeating-linear-gradient(90deg, transparent 0 var(--gutter), rgba(255, 255, 255, 0.025) var(--gutter)); }
+.daycal-hour.gap::after { content: '···'; position: absolute; left: calc(var(--gutter) + 6px); top: 2px; color: var(--label-3); font-size: 0.8rem; letter-spacing: 2px; }
+.daycal-hour span { position: absolute; top: -8px; left: 0; width: calc(var(--gutter) - 8px); font-size: 0.72rem; color: var(--label-3); font-variant-numeric: tabular-nums; background: transparent; }
+.daycal-event { position: absolute; display: flex; flex-direction: column; gap: 1px; overflow: hidden; padding: 4px 8px; border-radius: 8px; background: color-mix(in srgb, var(--c) 30%, rgba(20, 20, 30, 0.55)); box-shadow: inset 3px 0 0 var(--c); font-size: 0.85rem; line-height: 1.25; }
+.daycal-event.past { opacity: 0.45; }
+.daycal-title { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.daycal-meta { color: var(--label-2); font-size: 0.75rem; display: inline-flex; align-items: center; gap: 3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-variant-numeric: tabular-nums; }
+.daycal-skjuts { display: inline-flex; align-items: center; gap: 4px; font-size: 0.72rem; font-weight: 600; margin-top: auto; }
+.daycal-skjuts.missing { color: var(--yellow); }
+.daycal-skjuts.set { color: var(--label-2); }
+.daycal-now { position: absolute; left: calc(var(--gutter) - 5px); right: 0; height: 0; border-top: 1.5px solid var(--red); pointer-events: none; }
+.daycal-now i { position: absolute; left: 0; top: -5px; width: 9px; height: 9px; border-radius: 50%; background: var(--red); }

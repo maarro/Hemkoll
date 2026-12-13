@@ -1,0 +1,50 @@
+# Automation: Imorgon – notis kvällen innan
+# Kl 19 varje kväll får alla en notis med morgondagens prov, läxor, sista dagar,
+# konfa och träningar. Info-poster och "Ny bedömning" tas inte med.
+# Inget imorgon = ingen notis.
+# ÄNDRA: kalendrarna under "kalendrar" (så som de heter i HA efter Fjärrkalender).
+# Test: öppna automationen, ⋮ → Kör åtgärder.
+alias: Imorgon – notis kvällen innan
+mode: single
+triggers:
+  - trigger: time
+    at: "19:00:00"
+actions:
+  - variables:
+      kalendrar:
+        - calendar.skola_gry_lo
+        - calendar.konfirmation_lo
+        - calendar.gry_damjunior
+        - calendar.lo_tvaaker
+      start: "{{ (today_at('00:00') + timedelta(days=1)).isoformat() }}"
+      slut: "{{ (today_at('00:00') + timedelta(days=2)).isoformat() }}"
+  - action: calendar.get_events
+    target:
+      entity_id: "{{ kalendrar | select('in', states.calendar | map(attribute='entity_id') | list) | list }}"
+    data:
+      start_date_time: "{{ start }}"
+      end_date_time: "{{ slut }}"
+    response_variable: svar
+  - variables:
+      rader: >
+        {% set ns = namespace(rader=[]) %}
+        {% for kal, data in svar.items() %}
+          {% for e in data.events %}
+            {% set titel = e.summary %}
+            {% if not (titel | regex_search('^(Info|Ny bedömning)', ignorecase=True)) %}
+              {% if 'T' in e.start %}
+                {% set tid = (as_datetime(e.start) | as_local).strftime('%H:%M') %}
+                {% set ns.rader = ns.rader + [tid ~ ' ' ~ titel] %}
+              {% else %}
+                {% set ns.rader = ns.rader + ['• ' ~ titel] %}
+              {% endif %}
+            {% endif %}
+          {% endfor %}
+        {% endfor %}
+        {{ ns.rader | sort }}
+  - condition: template
+    value_template: "{{ rader | length > 0 }}"
+  - action: script.hemkoll_notis_till_alla
+    data:
+      titel: "📅 Imorgon {{ (today_at('00:00') + timedelta(days=1)).strftime('%-d/%-m') }}"
+      meddelande: "{{ rader | join('\n') }}"

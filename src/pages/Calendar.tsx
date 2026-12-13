@@ -1,16 +1,16 @@
-import { Car, Check, MapPin, Plus } from 'lucide-react'
+import { BookOpen, Car, MapPin, Pencil, Plus, TriangleAlert } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { Sheet } from '../components/Sheets'
 import {
   calendarList,
   eventKey,
   familyNames,
+  isSchoolCal,
   isSport,
-  schoolList,
+  schoolTask,
   startMs,
   useEvents,
   useSkjuts,
-  useTodo,
   whoFor,
   ymd,
   type CalInfo,
@@ -22,6 +22,9 @@ import { useUi } from '../ui/UiContext'
 
 const HIDDEN_KEY = 'hemkoll.cal.hidden'
 const DAYS = 7
+/** Skolkortet visar prov och läxor två veckor framåt. */
+const SCHOOL_DAYS = 14
+const TASK_ICON = { prov: Pencil, läxa: BookOpen, deadline: TriangleAlert } as const
 
 function dayTitle(d: Date) {
   const today = new Date()
@@ -43,13 +46,11 @@ const dueLabel = (due?: string) => {
 }
 
 export function Calendar() {
-  const { entities, status, updateTodo } = useHass()
+  const { entities, status } = useHass()
   const { toast } = useUi()
   const cals = calendarList(entities)
-  const { events, loaded, reload } = useEvents(DAYS)
+  const { events, loaded, reload } = useEvents(SCHOOL_DAYS)
   const skjuts = useSkjuts()
-  const school = schoolList(entities)
-  const { items: tasks, reload: reloadTasks } = useTodo(school)
   const [hidden, setHidden] = useState<string[]>(() => {
     try {
       return JSON.parse(localStorage.getItem(HIDDEN_KEY) ?? '[]')
@@ -70,6 +71,9 @@ export function Calendar() {
 
   const calOf = (id: string) => cals.find((c) => c.id === id)
   const shown = events.filter((e) => !hidden.includes(e.calendar))
+  const schoolTasks = shown
+    .filter((e) => isSchoolCal(calOf(e.calendar)) && schoolTask(e))
+    .sort((a, b) => startMs(a) - startMs(b))
 
   if (!cals.length && status === 'connected')
     return (
@@ -116,36 +120,28 @@ export function Calendar() {
         )}
       </div>
 
-      {school && tasks.length > 0 && (
+      {schoolTasks.length > 0 && (
         <section className="card">
           <h2>Skolan</h2>
           <ul className="tasks">
-            {tasks
-              .slice()
-              .sort((a, b) => (a.due ?? '9').localeCompare(b.due ?? '9'))
-              .map((t) => {
-                const label = dueLabel(t.due)
-                return (
-                  <li key={t.uid}>
-                    <button
-                      className="task-check"
-                      aria-label={`Klar: ${t.summary}`}
-                      onClick={async () => {
-                        await updateTodo(school, t.uid, { status: 'completed' })
-                        toast(`${t.summary} bockad`)
-                        reloadTasks()
-                      }}
-                    >
-                      <Check size={14} strokeWidth={3} aria-hidden />
-                    </button>
-                    <div className="task-text">
-                      <span className="task-title">{t.summary}</span>
-                      {t.description && <span className="muted small">{t.description}</span>}
-                    </div>
-                    {label && <span className={`task-due ${label === 'Idag' || label === 'Imorgon' || label === 'Försenad' ? 'soon' : ''}`}>{label}</span>}
-                  </li>
-                )
-              })}
+            {schoolTasks.map((t) => {
+              const kind = schoolTask(t)!
+              const Icon = TASK_ICON[kind]
+              const label = dueLabel(t.start)
+              const detail = t.description?.split('\n\nKälla:')[0]?.trim()
+              return (
+                <li key={eventKey(t)}>
+                  <span className={`task-kind ${kind}`} aria-hidden>
+                    <Icon size={14} strokeWidth={2.2} />
+                  </span>
+                  <div className="task-text">
+                    <span className="task-title">{t.summary}</span>
+                    {detail && <span className="muted small task-detail">{detail}</span>}
+                  </div>
+                  {label && <span className={`task-due ${label === 'Idag' || label === 'Imorgon' ? 'soon' : ''}`}>{label}</span>}
+                </li>
+              )
+            })}
           </ul>
         </section>
       )}

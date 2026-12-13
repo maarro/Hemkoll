@@ -117,7 +117,7 @@ export function initialMockEntities(): HassEntities {
     // Kalender, sopor och uppdateringar
     ent('calendar.familjen', 'off', { friendly_name: 'Familjen', supported_features: 7 }),
     ent('calendar.sportadmin', 'off', { friendly_name: 'Innebandy F12' }),
-    ent('todo.skola', '3', { friendly_name: 'Skola' }),
+    ent('calendar.skola_gry_lo', 'off', { friendly_name: 'Skola Gry Lo' }),
     ent('todo.hemkoll_skjuts', '0', { friendly_name: 'Hemkoll skjuts' }),
     ent('person.sara', 'home', { friendly_name: 'Sara' }),
     ent('sensor.sophamtning', new Date(Date.now() + 86400_000).toISOString().slice(0, 10), { device_class: 'date', friendly_name: 'Sophämtning' }),
@@ -205,22 +205,16 @@ export function mockEvents(): CalEvent[] {
     ev('calendar.familjen', 'Middag hos mormor', 5, 17, 0, 180),
     { calendar: 'calendar.familjen', summary: 'Lucia i skolan', start: dayStr(3), end: dayStr(4), allDay: true, uid: 'lucia' },
     ev('calendar.sportadmin', 'Innebandyträning F12', 6, 17, 30, 90, 'Påskbergshallen'),
+    { calendar: 'calendar.skola_gry_lo', summary: 'Läxa: Tyska, Spanska (Lo)', start: dayStr(1), end: dayStr(2), allDay: true, uid: 'sk1', description: 'Tyska: se Classroom.\nSpanska: verbet ir, s. 46–47.\n\nKälla: Vecka 50 - 12ANK:A' },
+    { calendar: 'calendar.skola_gry_lo', summary: 'Biologiprov: kapitel 3 (Lo, 12ANK:A)', start: dayStr(4), end: dayStr(5), allDay: true, uid: 'sk2' },
+    { calendar: 'calendar.skola_gry_lo', summary: 'Sista dag: lämna in tillståndslapp (Gry)', start: dayStr(9), end: dayStr(10), allDay: true, uid: 'sk3' },
+    { calendar: 'calendar.skola_gry_lo', summary: 'Info: Jul på Rosenfred (Lo, Ankarskolan)', start: dayStr(0), end: dayStr(1), allDay: true, uid: 'sk4' },
   ]
 }
 
-/** Att-göra-listor i demot: skoluppgifter från Unikum och vem som skjutsar. */
+/** Att-göra-listor i demot: vem som skjutsar. */
 export function mockTodos(): Record<string, TodoItem[]> {
-  const d = (n: number) => {
-    const x = new Date()
-    x.setDate(x.getDate() + n)
-    return `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, '0')}-${String(x.getDate()).padStart(2, '0')}`
-  }
   return {
-    'todo.skola': [
-      { uid: 's1', summary: 'Gympapåse', status: 'needs_action', due: d(1), description: 'Idrott – ta med inneskor' },
-      { uid: 's2', summary: 'Läxa: glosor vecka 50', status: 'needs_action', due: d(2), description: 'Engelska' },
-      { uid: 's3', summary: 'Lucia: vita kläder', status: 'needs_action', due: d(3), description: 'Från Unikum, klass 4B' },
-    ],
     'todo.hemkoll_skjuts': [],
   }
 }

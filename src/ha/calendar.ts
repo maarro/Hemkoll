@@ -35,8 +35,22 @@ export const eventKey = (e: CalEvent) => `${e.calendar}|${e.start}|${e.summary}`
 /** "Gäller: Elsa" i beskrivningen, som Hemkoll skriver när man lägger in en händelse. */
 export const whoFor = (e: CalEvent) => /Gäller:\s*([^\n]+)/i.exec(e.description ?? '')?.[1]?.trim()
 
-export const schoolList = (ents: HassEntities) =>
-  Object.values(ents).find((e) => domainOf(e.entity_id) === 'todo' && /skola|unikum|läx/i.test(`${e.entity_id} ${nameOf(e)}`))?.entity_id
+/** Skolkalendrar (t.ex. Google-kalendern "Skola Gry Lo" via Fjärrkalender). */
+export const isSchoolCal = (cal?: CalInfo) => !!cal && /skola|unikum/i.test(`${cal.name} ${cal.id}`)
+
+/**
+ * Det man behöver göra något åt i skolkalendern: prov, läxor, inlämningar och sista dagar.
+ * Info-poster och nya bedömningar räknas inte.
+ */
+export function schoolTask(ev: CalEvent): 'prov' | 'läxa' | 'deadline' | undefined {
+  const s = ev.summary
+  if (/^(info|ny bedömning)\b/i.test(s)) return undefined
+  if (/^sista dag/i.test(s) || /inlämning/i.test(s)) return 'deadline'
+  if (/^läxa/i.test(s)) return 'läxa'
+  if (/prov|bedömning|redovisning|novellskrivning/i.test(s)) return 'prov'
+  return undefined
+}
+
 export const skjutsList = (ents: HassEntities) =>
   Object.values(ents).find((e) => domainOf(e.entity_id) === 'todo' && /skjuts/i.test(`${e.entity_id} ${nameOf(e)}`))?.entity_id
 
